@@ -28,7 +28,9 @@
   comparison over the same categories, childcare and alcohol lined up,
   one survey table; 50/30/20 guards and caveats; paycheck counts and price
   rises on the year-over-year lines; nothing compared when the review month
-  is empty).
+  is empty). Second review: two wording points done (alcohol taken out over
+  the same months as the food figure; the unsplit-receipt caveat always
+  given).
 - Tested: Node mock (new snapshot lines, year-over-year with and without a
   year of records, a partly recorded year-ago month). The benchmark lookups were not tried here: the USDA and
   BLS sites cannot be reached from this environment.

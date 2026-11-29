@@ -47,10 +47,9 @@ because they change (the USDA food costs every month).
 - **Their figure:** "Groceries (Food → Groceries + Alcohol)" in Month in
   review, less the "of which alcohol" amount on the same line. The USDA plans
   are food prepared at home and do not include alcohol, eating out or
-  non-food items. Say that alcohol was taken out. Store charges not split by
-  a receipt can include household items, which makes groceries read high
-  against a food-only benchmark; say so if the snapshot shows unsplit store
-  charges.
+  non-food items. Say that alcohol was taken out. Always add the caveat that
+  groceries may read high: a store charge not split by its receipt can
+  include household items, which a food-only benchmark leaves out.
 - **Show:** their groceries beside the four plan amounts, and which two plans
   they fall between.
 
@@ -85,8 +84,11 @@ because they change (the USDA food costs every month).
 - **Two adjustments so the two sides match:** the survey counts childcare
   inside housing (household operations), so add the household's Childcare
   to its Housing before comparing; and the survey has alcohol as its own
-  category, so compare Food without the household's alcohol (the "of which
-  alcohol" amount) and leave alcohol out on both sides.
+  category, so compare Food without the household's alcohol and leave
+  alcohol out on both sides. Take out the alcohol of the same months the
+  Food figure covers: for the review month, its "of which alcohol" amount;
+  for the typical month, the average of the "Alcohol" column in the
+  Groceries section over those same months.
 - **Show:** four or five of their largest categories with their share beside
   the survey's share. Point out the one that differs most, with a likely
   reason (young children, childcare, renting).
