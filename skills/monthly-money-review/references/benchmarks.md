@@ -57,10 +57,14 @@ because they change (the USDA food costs every month).
   - the review month: "Groceries" in Month in review, less its alcohol;
   - the typical month: the "Groceries, typical month" average, less its
     alcohol, over the months it names. Compare it with the USDA plans for the
-    latest of those months.
+    latest of those months, and name that month. With two months behind it,
+    call it a two-month average; with only one month (the review month
+    itself), show just the single month and say the average starts once more
+    months are recorded.
 - **Show:** both figures beside the four plan amounts, and which two plans
-  each falls between. If they land in different places, say the average is
-  the steadier guide and the single month is that month's story.
+  each falls between. If they land in different places, say what moved the
+  month (a big shopping trip from the largest purchases, a holiday) and that
+  the average shows the usual level.
 
 ## 2. Spending mix against the Consumer Expenditure Survey
 

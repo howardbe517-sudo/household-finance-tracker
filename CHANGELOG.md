@@ -16,6 +16,9 @@
   `Reference.gs`, `Upgrade.gs`, `Config.gs`. **Run Upgrade workbook**, then
   Claude fills in the household line. The owner saves the new skill file.
   Handoff: `handoffs/2026-11-29-review-household.json`.
+- Data review: no must-fix or should-fix; the skill also says what to do
+  while fewer than three months are on record, and how to explain a month
+  that differs from the average.
 - Tested: Node mock.
 - Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
 
