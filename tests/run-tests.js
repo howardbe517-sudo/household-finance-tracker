@@ -1998,6 +1998,17 @@ R(`PropertiesService.getScriptProperties().deleteProperty('PLAID_PENDING_LINK')`
   hsh.getRange(row('PRICE'), 2).setValue(''); hsh.getRange(row('DOWN'), 2).setValue(0.1); hsh.getRange(row('RATE'), 2).setValue(0.065); hsh.getRange(row('WIGGLE'), 2).setValue(0.2); hsh.getRange(row('CAREXTRA'), 2).setValue(0); // test-only: back to the defaults
 })();
 
+/* 11f. AI snapshot: groceries, needs / wants, and the same month last year (fictional figures) */
+{
+  const snapYear = (txs) => R(`buildSnapshotText_({ asOf: new Date(2027, 11, 10), tz: 'UTC', persons: ['Ben'], samplePresent: false, income: [], tx: ${txs}, accounts: [], debts: [], qdr: [], funds: [], budgets: [], plans: [], recurring: [], credit: [], nw: [], staging: [], reviews: [] })`);
+  const T = (y, m, d, amt, cat, sub, nw) => `{ date: new Date(${y}, ${m}, ${d}), amount: ${amt}, type: 'Expense', category: '${cat}', subcategory: '${sub}', needWant: '${nw}', spendingType: 'Flexible' }`;
+  const both = snapYear('[' + [T(2026, 10, 5, 400, 'Food', 'Groceries', 'Need'), T(2026, 10, 9, 50, 'Food', 'Dining Out', 'Want'), T(2027, 10, 4, 450, 'Food', 'Groceries', 'Need'), T(2027, 10, 6, 30, 'Food', 'Alcohol', 'Want'), T(2027, 10, 8, 70, 'Food', 'Dining Out', 'Want')].join(',') + ']');
+  const only = snapYear('[' + [T(2027, 10, 4, 450, 'Food', 'Groceries', 'Need')].join(',') + ']');
+  if (/## Same month last year: November 2026/.test(both) && /- Groceries: \$480\.00 \(of which alcohol \$30\.00\) against \$400\.00 \(of which alcohol \$0\.00\)\. Dollar changes include price rises\./.test(both) && /from 0 paycheck\(s\), against \$0\.00 in November 2026 from 0 paycheck\(s\)/.test(both) && /on record start 2026-11-05, partway through November 2026, so this comparison is incomplete/.test(both) && /\| Food \| \$550\.00 \| \$450\.00 \| \$100\.00 \|/.test(both)
+    && /- Groceries \(Food → Groceries \+ Alcohol\): \$480\.00 \(of which alcohol \$30\.00\)\./.test(both) && /- By Need\/Want: needs \$450\.00 · wants \$100\.00 · not marked \$0\.00/.test(both)
+    && /No spending is on record for November 2026, so there is no year-over-year comparison yet \(records start 2027-11-04; the first one is December 2028\)/.test(only)) ok('the AI snapshot gives each month\'s groceries and needs / wants, and compares the review month with the same month a year earlier once it is on record (until then it says when that starts)'); else bad('snapshot year-over-year: ' + both.slice(both.indexOf('## Same month'), both.indexOf('## Same month') + 400) + ' || ' + only.slice(only.indexOf('## Same month'), only.indexOf('## Same month') + 300));
+}
+
 /* 11b. formula comparison ignores Google's quote normalization */
 if (R(`sameFormula_("=SUMIFS(Income!$G$5:$G,Income!$C$5:$C,$B$3)", "=SUMIFS('Income'!$G$5:$G,'Income'!$C$5:$C,$B$3)")`) === true && R(`sameFormula_("=SUMIFS('Import Staging'!$Q$5:$Q,1)", "=SUMIFS('Import Staging'!$Q$5:$Q,1)")`) === true && R(`sameFormula_("=A1+1", "=A1+2")`) === false) ok('upgrade treats Income!A1 and \'Income\'!A1 as the same formula, keeps multi-word quotes, still detects real changes'); else bad('sameFormula_ comparison wrong');
 

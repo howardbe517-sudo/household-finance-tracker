@@ -5,3 +5,5 @@ Each month I paste the snapshot from our Household Finance Tracker (it begins "#
 Earlier snapshots and decks saved in this project's files are there for comparison with past months.
 
 Two of us usually read along, so stay even-handed between us. Use plain words, lead with the answer, and show the arithmetic behind any number you work out.
+
+For the national comparisons, our household is: <each adult's age band, e.g. two adults aged 19–50>; <each child's birth month and year>; <a baby due, with the month>. We live in <state> (<region>).

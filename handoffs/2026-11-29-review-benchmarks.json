@@ -1,0 +1,32 @@
+{
+  "title": "Monthly Review: How We Compare",
+  "key": "household-finance-tracker-2026-11-29-review-benchmarks",
+  "subtitle": "The monthly review deck gains a slide comparing your month with national figures, and with the same month last year once there is a year of records.",
+  "intro": [
+    "The tracker's part reaches your Sheet on its own: the snapshot you copy each month now includes groceries, needs and wants, and (from next November) the same month last year.",
+    "Two things to do in your Claude project, once: save the new skill file over the old one, and add one line about your household to the project's instructions, so the grocery comparison uses the right family size and ages.",
+    "**The new slide, How we compare:** groceries against the USDA's food plans for a family like yours; your spending mix against similar households in the government's Consumer Expenditure Survey; and needs, wants and savings against the 50/30/20 rule of thumb. Claude looks the figures up each month from the official sources and names them; if it cannot find one, it leaves that row out rather than guess."
+  ],
+  "sections": [
+    {
+      "heading": "Update the skill",
+      "steps": [
+        { "text": "Download the new **monthly-money-review.skill** file from the link in Claude's message." },
+        { "text": "In Claude, open **Settings → Capabilities → Skills**, find **monthly-money-review**, and upload the new file to replace it (or remove the old one and add this one).", "done": "The skill shows as updated." }
+      ]
+    },
+    {
+      "heading": "Tell the project about your household",
+      "steps": [
+        { "text": "Open your **monthly money review** project in Claude and edit its **instructions**." },
+        { "text": "Add the household line from Claude's message (the adults' age band, your child's birth month, the baby's due month, and Michigan).", "done": "The instructions end with that line." }
+      ]
+    },
+    {
+      "heading": "At the next review",
+      "steps": [
+        { "text": "After December 1, copy the snapshot (**Finance Tracker → Copy financial snapshot for AI**) and paste it into the project as usual.", "done": "The deck has a **How we compare** slide with each figure's source and date. For now it says the same-month-last-year comparison starts next year." }
+      ]
+    }
+  ]
+}

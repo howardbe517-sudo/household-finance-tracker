@@ -1,5 +1,10 @@
 # STATUS
 
+2026-11-29 (build 1.47.1): the monthly review compares with the same month
+last year (from a year after the first full month) and with national
+benchmarks looked up at review time. The owner has a new skill file to
+save and a household line to add to the project instructions.
+
 2026-11-28 (build 1.47.0, schema 3.29): the Savings Journal marks each
 saving Firm or Rough, and the total line splits the two. Waiting for the
 owner's upgrade; then Claude marks the existing entries.

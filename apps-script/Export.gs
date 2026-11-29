@@ -163,6 +163,10 @@ function buildSnapshotText_(d) {
     L.push('- Saved (cash moved to savings): ' + money(sav) + '. Debt payments: ' + money(debt) + '.');
     L.push('- Left over: ' + money(inc - spent - sav - debt) + ' = came in − spent − saved − debt payments.');
     L.push('- By Spending Type: ' + ['Fixed', 'Flexible', 'Planned Irregular', 'Unexpected'].map(stp => stp + ' ' + money(net(sp.filter(t => t.spendingType === stp)))).join(' · ') + ' · no type set ' + money(net(sp.filter(t => !t.spendingType))) + '.');
+    // for the national comparisons in the monthly review (the owner, 2026-11-29): groceries against the USDA food plans, and
+    // needs / wants against the 50/30/20 rule of thumb
+    L.push('- Groceries (Food → Groceries + Alcohol): ' + money(net(sp.filter(isGrocery))) + ' (of which alcohol ' + money(net(sp.filter(isAlcohol))) + ').');
+    L.push('- By Need/Want: needs ' + money(net(sp.filter(t => t.needWant === 'Need'))) + ' · wants ' + money(net(sp.filter(t => t.needWant === 'Want'))) + ' · not marked ' + money(net(sp.filter(t => t.needWant !== 'Need' && t.needWant !== 'Want'))) + ' (debt payments and savings are not spending and are listed above).');
     const pl = plans.filter(p => mk(p.month) === key)[0];
     if (pl) {
       const tgt = num(pl.target) > 0 ? num(pl.target) : num(pl.autoTarget), fl = net(sp.filter(t => t.spendingType === 'Flexible'));
@@ -189,8 +193,33 @@ function buildSnapshotText_(d) {
     return true;
   };
   const catOf = (t) => t.category || '(uncategorized)';
+  const isGrocery = (t) => t.category === 'Food' && (t.subcategory === 'Groceries' || t.subcategory === 'Alcohol');
+  const isAlcohol = (t) => t.category === 'Food' && t.subcategory === 'Alcohol';
   const reviewHas = monthBlock(lastFull, 'Month in review: ' + monthName(lastFull) + ' (the last full month)', false);
   if (!reviewHas) L.push('The last full month has no spending on record, so review this month so far instead.', '');
+
+  /* The same month a year earlier, for a year-over-year comparison (the owner, 2026-11-29): it takes out the seasons (gifts in
+     December, heating in winter). Shown once that month is on record. */
+  {
+    const [ry, rm] = lastFull.split('-').map(Number), yKey = mk(new Date(ry - 1, rm - 1, 1));
+    const ySp = inMonth(spendRows, yKey), yInc = inMonth(income, yKey), rSp = inMonth(spendRows, lastFull), rInc = inMonth(income, lastFull);
+    L.push('## Same month last year: ' + monthName(yKey));
+    if (!reviewHas) {
+      L.push('The review month has no spending on record, so there is nothing to compare with ' + monthName(yKey) + '.');
+    } else if (!ySp.length) {
+      L.push('No spending is on record for ' + monthName(yKey) + ', so there is no year-over-year comparison yet' + (firstTx ? ' (records start ' + dateStr(firstTx) + '; the first one is ' + monthName(mk(new Date(firstTx.getFullYear() + 1, firstTx.getMonth() + (firstTx.getDate() > 3 ? 1 : 0), 1))) + ')' : '') + '.');
+    } else {
+      if (firstTx && mk(firstTx) === yKey && firstTx.getDate() > 3) L.push('Bank transactions on record start ' + dateStr(firstTx) + ', partway through ' + monthName(yKey) + ', so this comparison is incomplete: ' + monthName(yKey) + ' reads low.');
+      L.push('- Came in (take-home): ' + money(sum(rInc, r => r._take)) + ' in ' + monthName(lastFull) + ' from ' + rInc.length + ' paycheck(s), against ' + money(sum(yInc, r => r._take)) + ' in ' + monthName(yKey) + ' from ' + yInc.length + ' paycheck(s). (A month with an extra paycheck reads higher without a raise.)');
+      L.push('- Groceries: ' + money(net(rSp.filter(isGrocery))) + ' (of which alcohol ' + money(net(rSp.filter(isAlcohol))) + ') against ' + money(net(ySp.filter(isGrocery))) + ' (of which alcohol ' + money(net(ySp.filter(isAlcohol))) + '). Dollar changes include price rises.');
+      const yc = {};
+      rSp.concat(ySp).forEach(t => { yc[catOf(t)] = true; });
+      const yrows = Object.keys(yc).map(c => ({ c, v: net(rSp.filter(t => catOf(t) === c)), b: net(ySp.filter(t => catOf(t) === c)) })).sort((a, b) => b.v - a.v);
+      L.push('');
+      table([['Category', 'l'], [monthName(lastFull), 'r'], [monthName(yKey), 'r'], ['Change', 'r']], yrows.map(r => [r.c, money(r.v), money(r.b), money(r.v - r.b)]).concat([['**Total**', money(net(rSp)), money(net(ySp)), money(net(rSp) - net(ySp))]]));
+    }
+    L.push('');
+  }
   monthBlock(curKey, 'This month so far: ' + monthName(curKey), true);
 
   /* Typical month (the Financial Summary's four cards) */

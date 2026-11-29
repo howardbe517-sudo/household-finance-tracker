@@ -1,5 +1,41 @@
 # CHANGELOG
 
+## 2026-11-29 — Monthly review: national benchmarks and the same month last year
+- Why (the owner): compare each month not only with the month before but
+  with the same month last year and with national averages.
+- `Export.gs`: each month in the AI snapshot now lists groceries (Food →
+  Groceries + Alcohol) and needs / wants; a new section, Same month last
+  year, compares the review month with the same month a year earlier once
+  it is on record (until then it says when the first comparison comes).
+- `skills/monthly-money-review/`: a new slide, "How we compare", and
+  `references/benchmarks.md`: groceries against the USDA Food Plans for the
+  household's makeup, the spending mix against the BLS Consumer Expenditure
+  Survey (married couples with young children; Midwest), and needs / wants /
+  savings against 50/30/20. The figures are looked up from the official
+  sources at review time and never estimated; the household's makeup comes
+  from the Claude project's instructions, not the skill.
+  `monthly-money-review-project-instructions.txt` has a line to fill in.
+  The deck now ends with "Well done": the money-saving changes made that
+  month first, then the household's strategies and the estimated yearly
+  total.
+- `BUILD_VERSION` 1.47.1. Files changed in `apps-script/`: `Export.gs`,
+  `Config.gs`. Nothing to run in the Sheet. The owner saves the new skill
+  file over the old one and adds the household line to the project
+  instructions. Handoff: `handoffs/2026-11-29-review-benchmarks.json`.
+- Data review: two must-fix items done (alcohol is shown on the groceries
+  lines so it can be taken out for the USDA comparison; a year-ago month
+  recorded only in part is flagged) and the should-fix items (survey
+  comparison over the same categories, childcare and alcohol lined up,
+  one survey table; 50/30/20 guards and caveats; paycheck counts and price
+  rises on the year-over-year lines; nothing compared when the review month
+  is empty). Second review: two wording points done (alcohol taken out over
+  the same months as the food figure; the unsplit-receipt caveat always
+  given).
+- Tested: Node mock (new snapshot lines, year-over-year with and without a
+  year of records, a partly recorded year-ago month). The benchmark lookups were not tried here: the USDA and
+  BLS sites cannot be reached from this environment.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-11-28 — Savings Journal: firm or rough estimates (schema 3.29)
 - Why (the owner): tell savings worked out from real prices apart from
   rough guesses.
