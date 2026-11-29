@@ -79,23 +79,29 @@ tells them nothing about the month they just had.
    largest purchases, a category that jumped, fees and interest paid, a new
    or changed subscription. Skip this slide if nothing stands out; do not pad
    it.
-5. **Debts.** What was paid toward debt in the month, then each debt as it
+5. **How we compare.** The month beside national benchmarks: groceries
+   against the USDA food plans for their household, their spending mix
+   against similar households in the Consumer Expenditure Survey, and needs /
+   wants / savings against 50/30/20. Read `references/benchmarks.md` first:
+   the figures are looked up fresh each month and never estimated. When the
+   snapshot has "Same month last year", add that comparison here too.
+6. **Debts.** What was paid toward debt in the month, then each debt as it
    stands now: balance, rate, minimum payment, estimated monthly interest.
    Balances are "as of" the snapshot date; say so. Change since last month's
    snapshot if one is on file.
-6. **Goals.** Each goal in the household's priority order with its progress.
+7. **Goals.** Each goal in the household's priority order with its progress.
    Say plainly which goal is the current focus. If the snapshot has a
    Money-saving changes section, add one line on what those changes save a
    year and any change logged since last month.
-7. **Savings and safety.** What was saved in the month; the emergency fund
+8. **Savings and safety.** What was saved in the month; the emergency fund
    against its target and in months of costs; net worth and its change. Other funds only if they matter this
    month (one that is due soon, or behind).
-8. **Loose ends.** Anything that makes the numbers incomplete: charges still
+9. **Loose ends.** Anything that makes the numbers incomplete: charges still
    waiting for review, accounts with no balance, a missing loan balance, a
    month that is only partly recorded. Short.
-9. **Decisions for this month.** At most three questions the two of them
+10. **Decisions for this month.** At most three questions the two of them
    should settle, each with your recommendation in a line or two.
-10. **Next month.** Two or three concrete to-dos.
+11. **Next month.** Two or three concrete to-dos.
 
 Rules for the deck, and why:
 
@@ -123,7 +129,7 @@ Rules for the deck, and why:
 
 When the deck is ready, give them the file and a three-line summary: how the
 month went, the one thing most worth their attention, and the decisions
-waiting on slide 9. Then invite questions.
+waiting on slide 10. Then invite questions.
 
 ## Part 2: the conversation
 

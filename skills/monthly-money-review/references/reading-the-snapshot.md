@@ -9,23 +9,24 @@ This file explains the parts that are most often misread.
 | Section | What it holds | Used for |
 |---|---|---|
 | How to read this | The tracker's definitions for this export | Everything |
-| Month in review | The last full month in detail: came in, spent, saved, debt payments, left over, by spending type, the flexible target, fees, a category table against the month before, the largest purchases | Slides 1 to 4: the heart of the deck |
+| Month in review | The last full month in detail: came in, spent, saved, debt payments, left over, by spending type, groceries, needs and wants, the flexible target, fees, a category table against the month before, the largest purchases | Slides 1 to 5: the heart of the deck |
+| Same month last year | The review month against the same month a year earlier (take-home, groceries, a category table), once a year of records exists; until then a line saying when it starts | Slide 5, and slide 2 when a category changed a lot |
 | This month so far | The same detail for the month in progress (partial) | Only when there is no full month yet; otherwise for questions about the current month |
 | Typical month | Coming in, fixed costs, flexible spending (average), likely left over | Slide 3, advice about spare money |
-| Goals | The household's goals in priority order, with progress | Slide 6, all advice |
-| Money-saving changes | The Savings Journal: changes the household made to save money, what each saves a year, and the totals by strategy | Slide 6 (a line on what the changes add up to), advice on where else to save |
+| Goals | The household's goals in priority order, with progress | Slide 7, all advice |
+| Money-saving changes | The Savings Journal: changes the household made to save money, what each saves a year, and the totals by category | Slide 7 (a line on what the changes add up to), advice on where else to save |
 | Income (paychecks) | Paychecks by person and employer | Slide 1 |
 | Monthly cash flow | Per month: take-home, spending, savings, debt payments, cash remaining | Trends over several months; a cross-check for slide 1 |
 | Spending by category | This month to date, last full month, typical month | The "typical month" comparison on slide 2 |
 | This month's plan | The current month's flexible target and budgets | Questions about the month in progress |
 | Groceries, Utilities | Detail for those two areas | Slide 4 when notable |
 | Recurring obligations | Every regular bill and subscription | Slides 3, 4 |
-| Savings & reserves | Funds with targets and progress | Slide 7 |
-| Debts | Each debt: balance, rate, minimum, estimated interest | Slide 5 |
-| Accounts and net worth | Balances, what is and is not counted | Slide 7 |
+| Savings & reserves | Funds with targets and progress | Slide 8 |
+| Debts | Each debt: balance, rate, minimum, estimated interest | Slide 6 |
+| Accounts and net worth | Balances, what is and is not counted | Slide 8 |
 | Credit scores | Latest entered per person | Mention if changed |
 | Recent monthly review notes | What the household wrote at earlier reviews | Following up on past decisions |
-| Data quality notes | What is missing or waiting | Slide 8 |
+| Data quality notes | What is missing or waiting | Slide 9 |
 
 A section can be absent when the tracker has nothing for it. Leave the slide
 out or say the data is not there; do not fill the gap.

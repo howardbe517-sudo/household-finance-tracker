@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 2026-11-29 — Monthly review: national benchmarks and the same month last year
+- Why (the owner): compare each month not only with the month before but
+  with the same month last year and with national averages.
+- `Export.gs`: each month in the AI snapshot now lists groceries (Food →
+  Groceries + Alcohol) and needs / wants; a new section, Same month last
+  year, compares the review month with the same month a year earlier once
+  it is on record (until then it says when the first comparison comes).
+- `skills/monthly-money-review/`: a new slide, "How we compare", and
+  `references/benchmarks.md`: groceries against the USDA Food Plans for the
+  household's makeup, the spending mix against the BLS Consumer Expenditure
+  Survey (married couples with young children; Midwest), and needs / wants /
+  savings against 50/30/20. The figures are looked up from the official
+  sources at review time and never estimated; the household's makeup comes
+  from the Claude project's instructions, not the skill.
+  `monthly-money-review-project-instructions.txt` has a line to fill in.
+- `BUILD_VERSION` 1.47.1. Files changed in `apps-script/`: `Export.gs`,
+  `Config.gs`. Nothing to run in the Sheet. The owner saves the new skill
+  file over the old one and adds the household line to the project
+  instructions. Handoff: `handoffs/2026-11-29-review-benchmarks.json`.
+- Tested: Node mock (new snapshot lines, year-over-year with and without a
+  year of records). The benchmark lookups were not tried here: the USDA and
+  BLS sites cannot be reached from this environment.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-11-28 — Savings Journal: firm or rough estimates (schema 3.29)
 - Why (the owner): tell savings worked out from real prices apart from
   rough guesses.
