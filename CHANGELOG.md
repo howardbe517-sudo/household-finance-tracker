@@ -22,8 +22,15 @@
   `Config.gs`. Nothing to run in the Sheet. The owner saves the new skill
   file over the old one and adds the household line to the project
   instructions. Handoff: `handoffs/2026-11-29-review-benchmarks.json`.
+- Data review: two must-fix items done (alcohol is shown on the groceries
+  lines so it can be taken out for the USDA comparison; a year-ago month
+  recorded only in part is flagged) and the should-fix items (survey
+  comparison over the same categories, childcare and alcohol lined up,
+  one survey table; 50/30/20 guards and caveats; paycheck counts and price
+  rises on the year-over-year lines; nothing compared when the review month
+  is empty).
 - Tested: Node mock (new snapshot lines, year-over-year with and without a
-  year of records). The benchmark lookups were not tried here: the USDA and
+  year of records, a partly recorded year-ago month). The benchmark lookups were not tried here: the USDA and
   BLS sites cannot be reached from this environment.
 - Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
 

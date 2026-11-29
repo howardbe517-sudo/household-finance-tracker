@@ -45,22 +45,33 @@ because they change (the USDA food costs every month).
      priced separately). After the birth, count the household size with the
      baby but leave the baby out of the sum, and say so.
 - **Their figure:** "Groceries (Food → Groceries + Alcohol)" in Month in
-  review. The USDA plans are food prepared at home and do not include
-  alcohol, eating out or non-food items. If the snapshot lists Alcohol in the
-  category table, take it out before comparing and say so.
+  review, less the "of which alcohol" amount on the same line. The USDA plans
+  are food prepared at home and do not include alcohol, eating out or
+  non-food items. Say that alcohol was taken out. Store charges not split by
+  a receipt can include household items, which makes groceries read high
+  against a food-only benchmark; say so if the snapshot shows unsplit store
+  charges.
 - **Show:** their groceries beside the four plan amounts, and which two plans
   they fall between.
 
 ## 2. Spending mix against the Consumer Expenditure Survey
 
 - **Source:** U.S. Bureau of Labor Statistics, Consumer Expenditure Surveys,
-  the latest annual tables (bls.gov/cex). Two tables fit this household:
-  "Composition of consumer unit" (the column for married couples with
-  children, oldest child under 6) and "Region of residence" (Midwest). Name
-  the year; the tables run about a year behind.
-- **Compare shares, not dollars:** each category as a share of total
-  spending. Their income and household size differ from the average, so the
-  mix says more than the amounts.
+  the latest annual tables (bls.gov/cex). Use one table: "Composition of
+  consumer unit", the column for married couples with children, oldest child
+  under 6 (the closest to this household). The region table (Midwest) is a
+  different table and cannot be combined with it; mention it only as
+  context. Name the year; the tables run about a year behind. The survey
+  averages all incomes, and food and housing shares change a lot with
+  income: say so, and if the "income before taxes" (quintile) table is
+  easy to find, use it as a cross-check.
+- **Compare shares, not dollars,** and over the same set of categories on
+  both sides: add up the survey categories you use (not the survey's grand
+  total) and the household's matching categories, and take each share of
+  those sums. The survey's grand total includes personal insurance and
+  pensions and payroll-paid health costs, which the tracker never sees,
+  because it starts from take-home pay; say that health and savings look low
+  in the tracker for that reason.
 - **Use their typical month** (Spending by category, "typical month"
   column) rather than one month, when it covers two or more months; one month
   is noisy against a yearly average. Say which you used.
@@ -71,6 +82,11 @@ because they change (the USDA food costs every month).
   it under household operations, so mention it on its own; Child expenses →
   spread across several survey categories (apparel, education and others).
   Do not force a match; leave a category out and say why.
+- **Two adjustments so the two sides match:** the survey counts childcare
+  inside housing (household operations), so add the household's Childcare
+  to its Housing before comparing; and the survey has alcohol as its own
+  category, so compare Food without the household's alcohol (the "of which
+  alcohol" amount) and leave alcohol out on both sides.
 - **Show:** four or five of their largest categories with their share beside
   the survey's share. Point out the one that differs most, with a likely
   reason (young children, childcare, renting).
@@ -82,12 +98,30 @@ because they change (the USDA food costs every month).
 - **Their figures,** from Month in review: take-home = "Came in"; needs = the
   "By Need/Want" needs plus the regular debt payments (the minimums on the
   Debts section); wants = the wants; savings and extra debt = "Saved" plus any
-  debt payment beyond the minimums. "Not marked" spending stays a separate
-  slice; if it is large, say the split is incomplete.
-- **Show:** three bars or three percentages against 50 / 30 / 20.
+  debt payment beyond the minimums, never less than zero (a month that paid
+  less than the minimums has no extra). If a debt has no minimum listed, say
+  that needs are understated. "Not marked" spending stays a separate slice;
+  if it is large, say the split is incomplete.
+- **Show:** the three slices against 50 / 30 / 20, plus "left over" and "not
+  marked" as their own slices, so the whole take-home is accounted for.
+- **Caveats to state:** payroll retirement contributions and health premiums
+  come out before take-home, so savings and needs both read low against the
+  rule. If a card payment appears under debt payments while its purchases
+  are already counted as spending, it is counted twice; say so instead of
+  using it.
+- **Source:** 50/30/20 is a popular rule of thumb (from consumer finance
+  writing), not research; call it that.
 - **Context:** households with young children and paid childcare often run
   above 50% on needs; say so if it applies rather than treating it as a
   problem.
+
+## Same month last year
+
+When the snapshot's "Same month last year" section has a comparison table:
+compare categories and groceries, and say that dollar changes include price
+rises. For take-home, mention the paycheck count on the line: a month with an
+extra paycheck reads higher without any raise. If the section says the
+year-ago month was only partly recorded, say the comparison is incomplete.
 
 ## On the slide
 

@@ -84,7 +84,8 @@ tells them nothing about the month they just had.
    against similar households in the Consumer Expenditure Survey, and needs /
    wants / savings against 50/30/20. Read `references/benchmarks.md` first:
    the figures are looked up fresh each month and never estimated. When the
-   snapshot has "Same month last year", add that comparison here too.
+   snapshot's "Same month last year" section has a comparison table, add that
+   comparison here too.
 6. **Debts.** What was paid toward debt in the month, then each debt as it
    stands now: balance, rate, minimum payment, estimated monthly interest.
    Balances are "as of" the snapshot date; say so. Change since last month's
