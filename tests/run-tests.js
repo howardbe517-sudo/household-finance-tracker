@@ -2009,6 +2009,19 @@ R(`PropertiesService.getScriptProperties().deleteProperty('PLAID_PENDING_LINK')`
     && /No spending is on record for November 2026, so there is no year-over-year comparison yet \(records start 2027-11-04; the first one is December 2028\)/.test(only)) ok('the AI snapshot gives each month\'s groceries and needs / wants, and compares the review month with the same month a year earlier once it is on record (until then it says when that starts)'); else bad('snapshot year-over-year: ' + both.slice(both.indexOf('## Same month'), both.indexOf('## Same month') + 400) + ' || ' + only.slice(only.indexOf('## Same month'), only.indexOf('## Same month') + 300));
 }
 
+/* 11g. AI snapshot: the household makeup (App Setup) and groceries over the typical months (fictional figures) */
+{
+  const T = (y, m, d, amt, sub) => `{ date: new Date(${y}, ${m}, ${d}), amount: ${amt}, type: 'Expense', category: 'Food', subcategory: '${sub}', needWant: 'Need', spendingType: 'Flexible' }`;
+  const sv = R(`buildSnapshotText_({ asOf: new Date(2027, 11, 10), tz: 'UTC', persons: ['Ben'], household: 'Two adults aged 19–50; a child born March 2024', samplePresent: false, income: [], tx: [${[T(2027, 8, 2, 300, 'Groceries'), T(2027, 9, 2, 400, 'Groceries'), T(2027, 9, 9, 30, 'Alcohol'), T(2027, 10, 2, 500, 'Groceries')].join(',')}], accounts: [], debts: [], qdr: [], funds: [], budgets: [], plans: [], recurring: [], credit: [], nw: [], staging: [], reviews: [] })`);
+  const none = R(`buildSnapshotText_({ asOf: new Date(2027, 11, 10), tz: 'UTC', persons: ['Ben'], samplePresent: false, income: [], tx: [], accounts: [], debts: [], qdr: [], funds: [], budgets: [], plans: [], recurring: [], credit: [], nw: [], staging: [], reviews: [] })`);
+  if (/Household makeup \(for national comparisons; from App Setup\): Two adults aged 19–50; a child born March 2024/.test(sv) && /## Groceries, typical month\n- Average over the last 3 full month\(s\) with spending \(September 2027, October 2027, November 2027\): \$410\.00 a month \(of which alcohol \$10\.00\)\./.test(sv) && !/Household makeup/.test(none) && !/## Groceries, typical month/.test(none)) ok('the AI snapshot carries the household makeup from App Setup and the average groceries over the typical months (with the alcohol in them), and leaves both out when there is nothing to show'); else bad('snapshot household / grocery average: ' + sv.slice(0, 400) + ' ... ' + sv.slice(sv.indexOf('## Groceries, typical'), sv.indexOf('## Groceries, typical') + 200));
+  const nr = g.__ss.getRangeByName('SETTING_HOUSEHOLD');
+  nr.setValue('TEST household');
+  R(`upgradeWorkbook()`);
+  if (g.__ss.getRangeByName('SETTING_HOUSEHOLD') && g.__ss.getRangeByName('SETTING_HOUSEHOLD').getValue() === 'TEST household') ok('the household line is a setting on App Setup and Upgrade workbook keeps it'); else bad('SETTING_HOUSEHOLD after upgrade');
+  g.__ss.getRangeByName('SETTING_HOUSEHOLD').setValue(''); // test-only: back to blank
+}
+
 /* 11b. formula comparison ignores Google's quote normalization */
 if (R(`sameFormula_("=SUMIFS(Income!$G$5:$G,Income!$C$5:$C,$B$3)", "=SUMIFS('Income'!$G$5:$G,'Income'!$C$5:$C,$B$3)")`) === true && R(`sameFormula_("=SUMIFS('Import Staging'!$Q$5:$Q,1)", "=SUMIFS('Import Staging'!$Q$5:$Q,1)")`) === true && R(`sameFormula_("=A1+1", "=A1+2")`) === false) ok('upgrade treats Income!A1 and \'Income\'!A1 as the same formula, keeps multi-word quotes, still detects real changes'); else bad('sameFormula_ comparison wrong');
 

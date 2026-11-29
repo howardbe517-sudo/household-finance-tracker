@@ -1,0 +1,33 @@
+{
+  "title": "Review Update: Groceries and Household",
+  "key": "household-finance-tracker-2026-11-29-review-household",
+  "subtitle": "The monthly review compares groceries over three months as well as one, and reads your household from the tracker.",
+  "intro": [
+    "The code reaches your Sheet on its own. One **Upgrade workbook** adds a setting on the App Setup tab that holds your household (for the national comparisons); Claude fills it in. It also covers any upgrade from the last two days you have not run yet.",
+    "The monthly snapshot now includes your average groceries over the last three full months, and the review compares both that average and the single month with the USDA food plans.",
+    "You no longer need to add a household line to your Claude project's instructions; the snapshot carries it.",
+    "**What does not change:** your data and every other tab."
+  ],
+  "sections": [
+    {
+      "heading": "Restore point",
+      "steps": [
+        { "text": "In the Sheet, open **File → Version history → Name current version** and name it `Before review update 2026-11-29`." }
+      ]
+    },
+    {
+      "heading": "Run the upgrade",
+      "steps": [
+        { "text": "Reload the Sheet. Check that **Build Script Version** on the **App Setup** tab reads `1.47.2` (or later)." },
+        { "text": "Open **Finance Tracker → Upgrade workbook (keeps data)** and confirm.", "done": "The report finishes without errors. On **App Setup**, under Settings, there is a new line: **Household, for the monthly review's national comparisons**." },
+        { "text": "Tell Claude the upgrade is done.", "done": "Claude fills in the household line, and finishes any earlier steps that were waiting on an upgrade." }
+      ]
+    },
+    {
+      "heading": "Update the skill",
+      "steps": [
+        { "text": "Download the new **monthly-money-review.skill** from Claude's message and save it over the old one (**Settings → Capabilities → Skills**).", "done": "The skill shows as updated." }
+      ]
+    }
+  ]
+}

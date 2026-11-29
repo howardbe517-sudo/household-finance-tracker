@@ -15,10 +15,12 @@ because they change (the USDA food costs every month).
   available or the figure cannot be found, say "national comparison not
   available this month" and leave that row out. A wrong benchmark is worse
   than none.
-- **The household's makeup comes from the project instructions** (who lives
-  there, their ages or birth months, a child on the way). Work out each
-  person's age in the review month. If the instructions do not say, ask once
-  and use the answer.
+- **The household's makeup** comes from the snapshot's "Household makeup"
+  line (set on the tracker's App Setup tab), or else from the project
+  instructions: who lives there, their ages or birth months, a child on the
+  way. Work out each person's age in the review month (a baby who is due
+  counts from the month they are born). If neither says, ask once and use the
+  answer.
 - **Compare like with like** and say where the fit is loose. These are
   national or regional averages for households that only roughly resemble
   this one; they show whether a figure is in the usual range, not whether it
@@ -50,8 +52,15 @@ because they change (the USDA food costs every month).
   non-food items. Say that alcohol was taken out. Always add the caveat that
   groceries may read high: a store charge not split by its receipt can
   include household items, which a food-only benchmark leaves out.
-- **Show:** their groceries beside the four plan amounts, and which two plans
-  they fall between.
+- **Compare two figures, both without alcohol** (the household asked for
+  both, because one month swings with a big shopping trip):
+  - the review month: "Groceries" in Month in review, less its alcohol;
+  - the typical month: the "Groceries, typical month" average, less its
+    alcohol, over the months it names. Compare it with the USDA plans for the
+    latest of those months.
+- **Show:** both figures beside the four plan amounts, and which two plans
+  each falls between. If they land in different places, say the average is
+  the steadier guide and the single month is that month's story.
 
 ## 2. Spending mix against the Consumer Expenditure Survey
 

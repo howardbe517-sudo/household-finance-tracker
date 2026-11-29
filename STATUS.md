@@ -1,5 +1,9 @@
 # STATUS
 
+2026-11-29 (build 1.47.2): groceries compared over three months as well as
+one; the household makeup lives on App Setup and goes into the snapshot.
+Waiting for the owner's upgrade; then Claude fills in the household line.
+
 2026-11-29 (build 1.47.1): the monthly review compares with the same month
 last year (from a year after the first full month) and with national
 benchmarks looked up at review time. The owner has a new skill file to

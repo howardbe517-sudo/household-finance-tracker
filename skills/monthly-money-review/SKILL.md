@@ -80,7 +80,8 @@ tells them nothing about the month they just had.
    or changed subscription. Skip this slide if nothing stands out; do not pad
    it.
 5. **How we compare.** The month beside national benchmarks: groceries
-   against the USDA food plans for their household, their spending mix
+   (the month and the three-month average) against the USDA food plans for
+   their household, their spending mix
    against similar households in the Consumer Expenditure Survey, and needs /
    wants / savings against 50/30/20. Read `references/benchmarks.md` first:
    the figures are looked up fresh each month and never estimated. When the
