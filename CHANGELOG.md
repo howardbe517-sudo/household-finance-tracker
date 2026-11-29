@@ -15,6 +15,9 @@
   sources at review time and never estimated; the household's makeup comes
   from the Claude project's instructions, not the skill.
   `monthly-money-review-project-instructions.txt` has a line to fill in.
+  The deck now ends with "Well done": the money-saving changes made that
+  month first, then the household's strategies and the estimated yearly
+  total.
 - `BUILD_VERSION` 1.47.1. Files changed in `apps-script/`: `Export.gs`,
   `Config.gs`. Nothing to run in the Sheet. The owner saves the new skill
   file over the old one and adds the household line to the project

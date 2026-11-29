@@ -102,6 +102,20 @@ tells them nothing about the month they just had.
 10. **Decisions for this month.** At most three questions the two of them
    should settle, each with your recommendation in a line or two.
 11. **Next month.** Two or three concrete to-dos.
+12. **Well done.** End on what they have done to save money, from the
+    "Money-saving changes" section: a warm, specific congratulations, not a
+    lecture.
+    - **This month:** any change whose "since" date falls in the review
+      month, named and with what it saves a year. These lead the slide.
+    - **Overall:** the estimated yearly total (and per month), the biggest
+      category, and the strategies they follow, in their words.
+    - **Make it concrete:** one comparison that makes the yearly total
+      tangible, drawn from their own snapshot (for example, how many months
+      of a bill it covers, or how far it moves a goal along).
+    - Keep the snapshot's honesty: these are their own estimates, and rough
+      ones are marked rough. Leave out changes marked stopped.
+    - If nothing is logged yet, say so in one line and suggest one or two
+      easy changes from their own spending.
 
 Rules for the deck, and why:
 
