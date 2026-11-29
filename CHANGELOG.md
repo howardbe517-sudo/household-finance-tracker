@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 2026-11-29 — Monthly review: groceries over three months; household on App Setup
+- Why (the owner): compare groceries with the USDA plans over a three-month
+  average as well as the single month (one big shopping trip makes a month
+  look high); and keep the household's makeup in the tracker rather than in
+  the Claude project.
+- `Export.gs`: a "Groceries, typical month" section (average groceries and
+  the alcohol in them over the same full months as the typical month), and
+  the household makeup from App Setup in the snapshot header.
+- `Reference.gs` / `Upgrade.gs`: a new App Setup setting, the household for
+  the national comparisons (`SETTING_HOUSEHOLD`), kept by the upgrade.
+- `skills/monthly-money-review/`: the grocery comparison uses both figures;
+  the household makeup is read from the snapshot first.
+- `BUILD_VERSION` 1.47.2. Files changed in `apps-script/`: `Export.gs`,
+  `Reference.gs`, `Upgrade.gs`, `Config.gs`. **Run Upgrade workbook**, then
+  Claude fills in the household line. The owner saves the new skill file.
+  Handoff: `handoffs/2026-11-29-review-household.json`.
+- Data review: no must-fix or should-fix; the skill also says what to do
+  while fewer than three months are on record, and how to explain a month
+  that differs from the average.
+- Tested: Node mock.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-11-29 — Monthly review: national benchmarks and the same month last year
 - Why (the owner): compare each month not only with the month before but
   with the same month last year and with national averages.
