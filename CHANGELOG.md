@@ -1,5 +1,44 @@
 # CHANGELOG
 
+## 2026-11-30 — Medical Bills tab
+- Why (the owner): a place for hospital and doctor bills, the deductible
+  and the HSA.
+- `Config.gs` (schema 3.30): a new table, Medical Bills (`MEDBILLS`), after
+  Debts.
+  - One row per bill: service date, patient, provider, what it was, claim
+    status, billed, after the insurance discount, insurance paid, you owe,
+    applied to deductible, bill due, amount paid, paid on and paid from.
+  - Still Owed and Status are worked out. Rows are soft-deleted.
+  - Two new lists: claim statuses and "paid from".
+- `Tables.gs`: the top of the tab (`buildMedicalTop_`).
+  - This plan year's figures, typed from the insurer's site: plan year,
+    family deductible, met so far, out-of-pocket maximum, spent so far, and
+    the date they were read. They are kept on rebuild as `MED_<KEY>`.
+  - Worked out from those: what is left of each, how far along each is
+    (shown only when both of its cells are typed), and a warning when the
+    figures are for another year or more than 45 days old.
+  - Still owed on the bills against the HSA balance on Accounts, and what
+    the HSA would not cover.
+  - Status colors.
+- **How the money counts (the owner's choice):**
+  - A bill paid from the HSA is not monthly spending, because the HSA is
+    filled before taxes. It lowers the HSA balance on Accounts.
+  - A bill paid from checking or a card is Health spending through the bank
+    feed, as before.
+- `QA.gs`: Still Owed is checked on every row and in the total.
+  `Reference.gs`: Start Here entry. `Upgrade.gs`: adds the tab and redraws
+  its top.
+- `BUILD_VERSION` 1.49.0. Files changed in `apps-script/`: `Config.gs`,
+  `Tables.gs`, `Upgrade.gs`, `QA.gs`, `Reference.gs`.
+- **Run Upgrade workbook.** Claude then fills in the plan-year figures and
+  the first bills. Handoff: `handoffs/2026-11-30-medical-bills.json`.
+- Data review: no must-fix. Should-fix items applied: blanks never read as
+  $0, a stale-figures warning, percent met, "No HSA on Accounts", and the
+  Status order and wording.
+- Tested: Node mock, including figures and bills kept through an upgrade and
+  the tab added to a workbook without it.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-11-30 — Upgrade: faster at the end
 - Why: the owner's Upgrade workbook (1.48.1) stopped at Apps Script's 6-minute
   limit ("Exceeded maximum execution time"). Everything was refreshed, but the

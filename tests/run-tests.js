@@ -41,7 +41,7 @@ const SHEETS = vm.runInContext('SHEETS', ctx);
 const names = ss.getSheets().map(s => s.getName());
 const BACKGROUND_TABS = vm.runInContext('BACKGROUND_TABS', ctx);
 const hiddenNow = () => g.__ss.getSheets().filter(sh => sh.isSheetHidden()).map(sh => sh.getName()).sort().join('|');
-if (names.length === 38 && JSON.stringify(names.filter(n => n !== 'Reminders' && n !== 'Goals')) === JSON.stringify(TAB_ORDER) && names.slice(36).sort().join('|') === 'Goals|Reminders' && g.__ss.getSheetByName('Reminders').isSheetHidden() && g.__ss.getSheetByName('Goals').isSheetHidden() && names.indexOf('Dashboard') < 0) ok('36 tabs in the owner\'s order (To-Do & Reminders first, then Start Here, Financial Summary, Spending, Utilities, Groceries, Grocery Charts; Goals & Progress after Debts, then House Plan; no Dashboard tab; Import Staging after Transactions; Bill Changes after Recurring Payments; Receipts after Grocery Item Names), plus the hidden Reminders and old Goals tabs at the end'); else bad('tab order/count: ' + names.join(' | '));
+if (names.length === 39 && JSON.stringify(names.filter(n => n !== 'Reminders' && n !== 'Goals')) === JSON.stringify(TAB_ORDER) && names.slice(37).sort().join('|') === 'Goals|Reminders' && g.__ss.getSheetByName('Reminders').isSheetHidden() && g.__ss.getSheetByName('Goals').isSheetHidden() && names.indexOf('Dashboard') < 0) ok('37 tabs in the owner\'s order (To-Do & Reminders first, then Start Here, Financial Summary, Spending, Utilities, Groceries, Grocery Charts; Goals & Progress after Debts, then House Plan; no Dashboard tab; Import Staging after Transactions; Bill Changes after Recurring Payments; Receipts after Grocery Item Names), plus the hidden Reminders and old Goals tabs at the end'); else bad('tab order/count: ' + names.join(' | '));
 
 /* 2. schema expectations from the handoff (3.1 adds columns only at the end of a table) */
 // fewer tabs: the background tabs are hidden after a build; the menu shows them all or hides them again, and the choice is kept
@@ -425,7 +425,7 @@ const mr2 = R(`ensureMonthRows_()`);
 if (mr2.plan === false && mr2.budget === 0) ok('month rows are not added twice'); else bad('ensureMonthRows_ repeated: ' + JSON.stringify(mr2));
 // goals panel and reminders on the Dashboard
 const goalsSh = g.__ss.getSheetByName(SHEETS.GOALS);
-if (goalsSh && goalsSh.getRange('A1').getValue() === 'Financial Goals' && goalsSh.getRange('A4').getValue() === 'Goal 1' && g.__ss.namedRanges.has('GOAL_1') && g.__ss.namedRanges.has('GOAL_5') && g.__ss.getRangeByName('GOAL_1').getSheet().getName() === SHEETS.GOALS && TAB_ORDER.indexOf(SHEETS.GOALS) < 0 && goalsSh.isSheetHidden() && TAB_ORDER[9] === SHEETS.GOALPLAN) ok('the old Goals tab (hidden, kept) has five large goal boxes named GOAL_1…GOAL_5; Goals & Progress is the tenth tab'); else bad('goals tab: ' + JSON.stringify([goalsSh && goalsSh.getRange('A1').getValue(), g.__ss.namedRanges.has('GOAL_1')]));
+if (goalsSh && goalsSh.getRange('A1').getValue() === 'Financial Goals' && goalsSh.getRange('A4').getValue() === 'Goal 1' && g.__ss.namedRanges.has('GOAL_1') && g.__ss.namedRanges.has('GOAL_5') && g.__ss.getRangeByName('GOAL_1').getSheet().getName() === SHEETS.GOALS && TAB_ORDER.indexOf(SHEETS.GOALS) < 0 && goalsSh.isSheetHidden() && TAB_ORDER[10] === SHEETS.GOALPLAN && TAB_ORDER[9] === SHEETS.MEDICAL) ok('the old Goals tab (hidden, kept) has five large goal boxes named GOAL_1…GOAL_5; Medical Bills follows Debts, then Goals & Progress'); else bad('goals tab: ' + JSON.stringify([goalsSh && goalsSh.getRange('A1').getValue(), g.__ss.namedRanges.has('GOAL_1')]));
 const dSh = g.__ss.getSheetByName(SHEETS.FINSUM); // the accounts block opens the Financial Summary
 const dB4 = dSh.getRange('B4').getFormula(), dG4 = dSh.getRange('F4').getFormula(), dH4 = dSh.getRange('G4').getFormula();
 if (dSh.getRange('A4').getValue() === 'Checking (Independent Bank)' && dSh.getRange('A5').getValue() === 'Savings (Independent Bank)' && dSh.getRange('E4').getValue() === 'Independent Bank' && dSh.getRange('E6').getValue() === 'Capital One' && dSh.getRange('E7').getValue() === 'Total owed on cards' && /SUMPRODUCT\(.*SEARCH\("Independent Bank",'Accounts'.*"Checking"/.test(dB4) && /"Credit Card"/.test(dG4) && /SEARCH\("Elan"/.test(dG4) && /Debts/.test(dH4) && /not connected yet/.test(dH4) && !/SPARKLINE/.test(dSh.getRange('C4').getFormula())) ok('Financial Summary opens with checking, savings and the three cards (owed, due date, total), plain numbers; the Independent Bank card also matches its issuer Elan'); else bad('accounts block: ' + JSON.stringify([dSh.getRange('A4').getValue(), dB4, dG4, dH4]));
@@ -2009,6 +2009,29 @@ R(`PropertiesService.getScriptProperties().deleteProperty('PLAID_PENDING_LINK')`
   const none = MP(`{ cards: [], ef: { current: 15000, target: 15000 }, house: { needed: '', saved: 0 } }`);
   if (none.cards === 'Done' && none.ef === 'Done' && none.house === '') ok('Money plan: nothing owed and a full fund show Done; with no house price the house has no date'); else bad('moneyPlan_ done: ' + JSON.stringify(none));
 }
+
+/* 11h. Medical Bills: the plan-year figures kept through an upgrade, Still Owed and Status, and the tab added to a workbook without it (fictional) */
+(function () {
+  const ssx = g.__ss, M = vm.runInContext('MEDICAL', ctx), def = TABLES.MEDBILLS, msh = ssx.getSheetByName(SHEETS.MEDICAL);
+  const col = (k) => def.columns.findIndex(c => c.key === k) + 1;
+  const owedF = msh && msh.getRange(def.firstRow, col('stillOwed')).getFormula(), statusF = msh && msh.getRange(def.firstRow, col('status')).getFormula();
+  const hsaF = msh && msh.getRange(M.FIRST + 1, 9).getFormula();
+  const ok1 = msh && msh.getRange(1, 1).getValue() === 'Medical Bills' && msh.getRange(def.headerRow, 1).getValue() === 'Bill ID' && M.INPUTS.every(x => ssx.namedRanges.has('MED_' + x.key))
+    && M.INPUTS.every(x => ssx.getRangeByName('MED_' + x.key).getValue() === '') && /MAX\(N\(\$J18\)-N\(\$M18\),0\)/.test(owedF) && /Past due/.test(statusF) && /Waiting for the claim/.test(statusF) && /Enter the claim status/.test(statusF) && /Overpaid/.test(statusF) && /Denied \(paid\)/.test(statusF) && /No HSA on Accounts/.test(hsaF) && /Type the amount met/.test(msh.getRange(M.FIRST + M.INPUTS.length, 4).getFormula()) && /days old/.test(msh.getRange(M.FIRST + M.INPUTS.length + 4, 1).getFormula()) && /'Accounts'!/.test(hsaF) && /"HSA"/.test(hsaF)
+    && TAB_ORDER.indexOf(SHEETS.MEDICAL) === TAB_ORDER.indexOf(SHEETS.DEBTS) + 1 && BACKGROUND_TABS.indexOf(SHEETS.MEDICAL) < 0;
+  if (ok1) ok('Medical Bills: after Debts; the plan-year figures start blank (named MED_…); Still Owed is You Owe less Amount Paid; Status says waiting, owed, past due, paid or denied; the HSA balance comes from Accounts'); else bad('Medical Bills layout: ' + JSON.stringify([owedF, (statusF || '').slice(0, 80), hsaF]));
+  ssx.getRangeByName('MED_DEDUCTIBLE').setValue(3000); ssx.getRangeByName('MED_PLAN_YEAR').setValue(2026);
+  msh.getRange(def.firstRow, 1, 1, 10).setValues([['MED-001', new Date(2026, 9, 5), 'PATIENTx', 'Example Clinic', 'Office visit', 'Applied to deductible', 200, 150, 0, 150]]);
+  R(`upgradeWorkbook()`);
+  const m2 = ssx.getSheetByName(SHEETS.MEDICAL);
+  if (ssx.getRangeByName('MED_DEDUCTIBLE').getValue() === 3000 && ssx.getRangeByName('MED_PLAN_YEAR').getValue() === 2026 && m2.getRange(def.firstRow, 1).getValue() === 'MED-001' && m2.getRange(def.firstRow, 10).getValue() === 150) ok('Upgrade workbook redraws the Medical Bills top and keeps the plan-year figures and every bill'); else bad('Medical Bills after upgrade: ' + JSON.stringify([ssx.getRangeByName('MED_DEDUCTIBLE').getValue(), m2.getRange(def.firstRow, 1).getValue()]));
+  m2.getRange(def.firstRow, 1, 1, 10).setValues([['', '', '', '', '', '', '', '', '', '']]); ssx.getRangeByName('MED_DEDUCTIBLE').setValue(''); ssx.getRangeByName('MED_PLAN_YEAR').setValue(''); // test-only: back to empty
+  // a workbook from before 3.30: the tab is added by the upgrade
+  ssx.deleteSheet(m2); M.INPUTS.forEach(x => ssx.namedRanges.delete('MED_' + x.key));
+  const rep = R(`upgradeWorkbook_()`);
+  const m3 = ssx.getSheetByName(SHEETS.MEDICAL);
+  if (m3 && m3.getRange(def.headerRow, 1).getValue() === 'Bill ID' && ssx.namedRanges.has('MED_OOP_MAX') && rep.some(x => /Added tab: Medical Bills/.test(x))) ok('Upgrade workbook adds the Medical Bills tab to a workbook that does not have it yet'); else bad('Medical Bills added by upgrade: ' + JSON.stringify(rep.filter(x => /Medical/.test(x))));
+})();
 
 /* 11e. House plan summary (the pop-up page) */
 (function () {

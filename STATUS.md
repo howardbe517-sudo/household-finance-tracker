@@ -1,5 +1,11 @@
 # STATUS
 
+2026-11-30 (build 1.49.0, schema 3.30): a Medical Bills tab (bills,
+deductible, out-of-pocket, owed against the HSA; HSA-paid bills are not
+spending). The HSA balance was updated by hand today. Waiting for the
+owner's upgrade; then Claude enters the plan-year figures and Valerie's
+three October claims.
+
 2026-11-30 (build 1.48.2): the 1.48.1 upgrade ran past the 6-minute limit at
 its last step (the tab order). Everything else was refreshed. The upgrade now
 moves only the tabs that are out of place. The owner re-hides the background

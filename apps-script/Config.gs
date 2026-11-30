@@ -15,8 +15,8 @@
 
 const HFT = {
   TITLE: 'Household Finance Tracker',
-  SCHEMA_VERSION: '3.29-savings-estimate-2026-11-28',
-  BUILD_VERSION: '1.48.2',
+  SCHEMA_VERSION: '3.30-medical-bills-2026-11-30',
+  BUILD_VERSION: '1.49.0',
   REPO_URL: 'https://github.com/howardbe517-sudo/household-finance-tracker',
   PERSONS: ['Ben', 'Valerie'],
   SAMPLE_TAG: 'SAMPLE',
@@ -63,6 +63,7 @@ const SHEETS = {
   RECEIPTS: 'Receipts',
   LOG: 'Change Log',
   CREDIT: 'Credit Scores',
+  MEDICAL: 'Medical Bills',
 };
 
 const TAB_ORDER = [
@@ -77,9 +78,10 @@ const TAB_ORDER = [
   // 2026-11-21: Receipts (receipt photos and how each card charge was split by them) after Grocery Item Names.
   // 2026-11-27: Goals & Progress (goals as rows with amounts, dates and progress) takes the place of the Goals tab's five text
   // boxes; the Goals tab stays, hidden, with whatever was written in it.
+  // 2026-11-30 (the owner): Medical Bills (one row per medical bill, the deductible and the HSA) right after Debts.
   // 2026-11-27 (the owner): the to-do checklist first, since it is where he looks for what needs doing; the automatic
   // reminders show beside it, and the Reminders tab itself is hidden (it still feeds the monthly email and Show reminders).
-  SHEETS.TODO, SHEETS.START, SHEETS.FINSUM, SHEETS.SPEND, SHEETS.UTILITIES, SHEETS.GROCERY, SHEETS.GROCHARTS, SHEETS.FUNDS, SHEETS.DEBTS, SHEETS.GOALPLAN, SHEETS.HOUSE,
+  SHEETS.TODO, SHEETS.START, SHEETS.FINSUM, SHEETS.SPEND, SHEETS.UTILITIES, SHEETS.GROCERY, SHEETS.GROCHARTS, SHEETS.FUNDS, SHEETS.DEBTS, SHEETS.MEDICAL, SHEETS.GOALPLAN, SHEETS.HOUSE,
   SHEETS.INCOME, SHEETS.EXPECT, SHEETS.TX, SHEETS.STAGING, SHEETS.RECUR, SHEETS.BILLCHG, SHEETS.UTIL, SHEETS.GROC, SHEETS.GROCNAMES, SHEETS.RECEIPTS, SHEETS.BUDGET, SHEETS.PLAN, SHEETS.SUMMARY,
   SHEETS.QDR, SHEETS.NW, SHEETS.REVIEW, SHEETS.CREDIT, SHEETS.CATS,
   SHEETS.SETUP, SHEETS.SOURCES, SHEETS.RULES, SHEETS.CONN,
@@ -173,6 +175,9 @@ const LISTS = [
   { key: 'GROCERY_SOURCES', header: 'Grocery Sources', values: ['Costco export', 'Receipt photo'] },
   // 3.21: where a receipt stands: waiting for its card charge, matched and split, or needing a look
   { key: 'RECEIPT_STATUSES', header: 'Receipt Statuses', values: ['Waiting', 'Matched', 'Check'] },
+  // 3.30 (the owner, 2026-11-30): medical bills: what the insurer did with the claim, and what paid the bill
+  { key: 'MED_CLAIM_STATUSES', header: 'Medical Claim Statuses', values: ['Pending', 'Applied to deductible', 'Partially paid', 'Paid in full', 'Denied'] },
+  { key: 'MED_PAID_FROM', header: 'Medical Bill Paid From', values: ['HSA card', 'Checking', 'Credit card', 'Other'] },
 ];
 
 /**
@@ -350,7 +355,7 @@ TABLES.CATS = {
   key: 'CATS', sheet: SHEETS.CATS, headerRow: 4, firstRow: 5, lastRow: 204,
   title: 'Categories & Reference Lists',
   note: 'Controlled taxonomy (one row per subcategory) plus every dropdown list used in the workbook. Apps and AI classify against this table; do not invent categories elsewhere.',
-  idPrefix: 'CAT', idPattern: 'CAT-01 / SUB-0101', extraCols: 40, keepExtras: true,
+  idPrefix: 'CAT', idPattern: 'CAT-01 / SUB-0101', extraCols: 44, keepExtras: true,
   columns: [
     { key: 'categoryId', h: 'Category ID', w: 95 },
     { key: 'category', h: 'Category', w: 140 },
@@ -651,6 +656,48 @@ TABLES.DEBTS = {
       note: 'Added in 3.3: optional end date of the pause. After it passes, interest counts again by itself; leave blank for an open-ended pause.' },
     { key: 'plannedExtra', h: 'Planned Extra Payment', w: 120, fmt: C.cur,
       note: 'Added in 3.8: extra paid toward this debt each month on top of the minimum, set from Finance Tracker → Payoff planner… (or typed here). The Monthly Plan subtracts it with the debt payments.' },
+  ],
+};
+
+TABLES.MEDBILLS = {
+  // 3.30 (the owner, 2026-11-30): one row per medical bill. A bill paid from the HSA is not monthly spending (the HSA is filled from
+  // pay before taxes, so it never passes through take-home); it lowers the HSA balance on Accounts instead. A bill paid from checking
+  // or a card is ordinary Health spending through the bank feed; Transaction ID can point to it. The plan-year figures at the top
+  // (deductible, out-of-pocket) are typed from the insurer's site (MEDICAL inputs in Tables.gs).
+  key: 'MEDBILLS', sheet: SHEETS.MEDICAL, headerRow: 17, firstRow: 18, lastRow: 217,
+  title: 'Medical Bills',
+  note: 'One row per medical bill: what the insurer did with the claim, what you owe and how it was paid. Paid from the HSA: not counted as monthly spending (the HSA is filled before taxes); type the new HSA balance on Accounts. Paid from checking or a card: counted as Health spending from the bank feed, as usual. Rows are never removed: tick Is Deleted.',
+  idPrefix: 'MED', idPattern: 'MED-001', logChanges: true, presentationRows: true,
+  columns: [
+    { key: 'id', h: 'Bill ID', w: 90 },
+    { key: 'serviceDate', h: 'Service Date', w: 100, fmt: C.date, v: { date: true } },
+    { key: 'patient', h: 'Patient', w: 100 },
+    { key: 'provider', h: 'Provider', w: 170 },
+    { key: 'description', h: 'What It Was', w: 170 },
+    { key: 'claimStatus', h: 'Claim Status', w: 150, v: { list: 'MED_CLAIM_STATUSES' } },
+    { key: 'billed', h: 'Amount Billed', w: 110, fmt: C.cur },
+    { key: 'allowed', h: 'After Insurance Discount', w: 120, fmt: C.cur },
+    { key: 'insurancePaid', h: 'Insurance Paid', w: 110, fmt: C.cur },
+    { key: 'youOwe', h: 'You Owe', w: 110, fmt: C.cur },
+    { key: 'toDeductible', h: 'Applied to Deductible', w: 120, fmt: C.cur },
+    { key: 'dueDate', h: 'Bill Due', w: 100, fmt: C.date, v: { date: true } },
+    { key: 'amountPaid', h: 'Amount Paid', w: 110, fmt: C.cur },
+    { key: 'paidDate', h: 'Paid On', w: 100, fmt: C.date, v: { date: true } },
+    { key: 'paidFrom', h: 'Paid From', w: 110, v: { list: 'MED_PAID_FROM' } },
+    { key: 'stillOwed', h: 'Still Owed', w: 110, fmt: C.cur,
+      f: '=IF([@id]="","",IF([@isDeleted]=TRUE,0,MAX(N([@youOwe])-N([@amountPaid]),0)))' },
+    { key: 'status', h: 'Status', w: 150,
+      // order (data review 2026-11-30): a blank claim status asks for one; an overpayment is flagged; a denied bill that was paid
+      // says so, and a denied bill past its due date says both
+      f: '=IF([@id]="","",IF([@isDeleted]=TRUE,"Deleted",IF([@claimStatus]="","Enter the claim status",IF([@claimStatus]="Pending","Waiting for the claim",'
+        + 'IF(N([@amountPaid])>N([@youOwe])+0.005,"Overpaid: ask for a refund",IF(AND(N([@youOwe])>0,N([@stillOwed])<=0.005),IF([@claimStatus]="Denied","Denied (paid)","Paid"),'
+        + 'IF([@claimStatus]="Denied",IF(AND(ISNUMBER([@dueDate]),[@dueDate]<TODAY()),"Denied, past due: call the insurer","Denied: call the insurer"),'
+        + 'IF(N([@youOwe])=0,"Nothing owed",IF(AND(ISNUMBER([@dueDate]),[@dueDate]<TODAY()),"Past due","Owed")))))))))' },
+    { key: 'txId', h: 'Transaction ID', w: 105 },
+    { key: 'notes', h: 'Notes', w: 260 },
+    { key: 'createdAt', h: 'Created At', w: 130, fmt: C.dt },
+    { key: 'isDeleted', h: 'Is Deleted', w: 80, v: { checkbox: true } },
+    { key: 'deletedAt', h: 'Deleted At', w: 130, fmt: C.dt },
   ],
 };
 
@@ -1250,7 +1297,7 @@ TABLES.NW = {
 };
 
 /** Order in which tables are built (reference tables first). */
-const BUILD_ORDER = ['TODO', 'STRAT', 'SAVEJ', 'GOALPLAN', 'CATS', 'ACCOUNTS', 'INCOME', 'EXPECT', 'TX', 'RECUR', 'BILLCHG', 'UTIL', 'GROCNAMES', 'GROC', 'RECEIPTS', 'FUNDS', 'DEBTS', 'QDR', 'CREDIT', 'STAGING', 'RULES', 'CONN', 'LOG', 'BUDGET', 'PLAN', 'SUMMARY', 'REVIEW', 'NW'];
+const BUILD_ORDER = ['TODO', 'STRAT', 'SAVEJ', 'GOALPLAN', 'CATS', 'ACCOUNTS', 'INCOME', 'EXPECT', 'TX', 'RECUR', 'BILLCHG', 'UTIL', 'GROCNAMES', 'GROC', 'RECEIPTS', 'FUNDS', 'DEBTS', 'MEDBILLS', 'QDR', 'CREDIT', 'STAGING', 'RULES', 'CONN', 'LOG', 'BUDGET', 'PLAN', 'SUMMARY', 'REVIEW', 'NW'];
 
 /** Script Properties used by the bank feed (values are set by hand or by the connect flow; never in code). */
 /**

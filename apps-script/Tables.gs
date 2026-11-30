@@ -181,6 +181,17 @@ CF_BUILDERS.RECEIPTS = (sh, def) => {
   ]);
 };
 
+// Medical Bills (3.30): a deleted row greyed out; Status red when past due or denied, amber when owed, green when paid.
+CF_BUILDERS.MEDBILLS = (sh, def) => {
+  const st = cellRef_(def, 'status');
+  sh.setConditionalFormatRules([
+    cfRule_(rowRange_(sh, def), '=' + cellRef_(def, 'isDeleted') + '=TRUE', null, COLORS.DELETED_TEXT, { strike: true }),
+    cfRule_(colRange_(sh, def, 'status'), '=OR(' + st + '="Past due",AND(LEFT(' + st + ',6)="Denied",' + st + '<>"Denied (paid)"))', COLORS.OVER_FILL, COLORS.OVER_FONT),
+    cfRule_(colRange_(sh, def, 'status'), '=OR(' + st + '="Owed",LEFT(' + st + ',8)="Overpaid",' + st + '="Enter the claim status")', COLORS.WARN_FILL, COLORS.WARN_FONT),
+    cfRule_(colRange_(sh, def, 'status'), '=OR(' + st + '="Paid",' + st + '="Denied (paid)")', COLORS.UNDER_FILL, COLORS.UNDER_FONT),
+  ]);
+};
+
 // Bill Changes: an undone change (Is Deleted) is greyed out.
 CF_BUILDERS.BILLCHG = (sh, def) => {
   sh.setConditionalFormatRules([
@@ -582,6 +593,92 @@ function buildDebtsTop_(sh, def) {
   sh.getRange(6, 1).setValue('Interest figures are estimates (Latest Balance × APR). Statements may differ because most lenders accrue daily.').setFontStyle('italic').setFontColor(COLORS.MUTED_TEXT).setFontSize(9);
 }
 
+/* ---------- Medical Bills: the plan year's deductible and out-of-pocket, and what is owed against the HSA ---------- */
+
+// The owner, 2026-11-30. Rows 4–12 above the bills table. The yellow cells are typed from the insurer's site (named MED_<KEY>, kept
+// when the strip is redrawn); the rest are worked out. No household numbers live here: every input starts blank.
+const MEDICAL = {
+  BAR: 4, FIRST: 5,
+  INPUTS: [
+    { key: 'PLAN_YEAR', label: 'Plan year', fmt: 'int', note: 'The year these figures are for. The deductible and out-of-pocket start again at $0 each January 1.' },
+    { key: 'DEDUCTIBLE', label: 'Family deductible (in-network)', fmt: 'currency', note: 'What you pay before the insurance starts sharing the cost, for the whole family, from the insurer\'s site.' },
+    { key: 'DED_MET', label: 'Deductible met so far', fmt: 'currency', note: 'From the insurer\'s site. It counts every claim, including ones not listed below.' },
+    { key: 'OOP_MAX', label: 'Out-of-pocket maximum (family)', fmt: 'currency', note: 'The most you can owe in a plan year for in-network care; after that the insurance pays 100%. From the insurer\'s site.' },
+    { key: 'OOP_SPENT', label: 'Out-of-pocket spent so far', fmt: 'currency', note: 'From the insurer\'s site: deductible, copays and coinsurance paid toward the maximum this year.' },
+    { key: 'AS_OF', label: 'Figures as of', fmt: 'date', note: 'The day you read these figures.' },
+  ],
+};
+
+/** Medical Bills rows 1–13: title, the plan-year figures (kept on redraw) and the bills against the HSA. */
+function buildMedicalTop_(sh, def) {
+  const ss = ss_();
+  const kept = {};
+  MEDICAL.INPUTS.forEach(x => { const nr = ss.getRangeByName('MED_' + x.key); if (nr) kept[x.key] = nr.getValue(); });
+  const R = (t) => resolveFormula_(t, def, def.firstRow);
+  const W = def.columns.length;
+  const top = sh.getRange(1, 1, def.headerRow - 1, W);
+  top.breakApart();
+  top.setValue('').setBackground(null).setFontWeight('normal').setFontSize(10).setFontColor(COLORS.TEXT).setBorder(false, false, false, false, false, false).clearDataValidations();
+  sh.getRange(1, 1, 1, W).setBackground(COLORS.NAVY);
+  sh.getRange(1, 1).setValue(def.title).setFontColor(COLORS.WHITE).setFontSize(14).setFontWeight('bold');
+  sh.setRowHeight(1, 32);
+  styleNoteRow_(sh, 2, def.note, W);
+  // left: the plan year (labels A:C, value D)
+  styleSectionBar_(sh.getRange(MEDICAL.BAR, 1, 1, 4), 'This plan year (type the yellow cells from the insurer\'s site)');
+  const vcol = 4;
+  MEDICAL.INPUTS.forEach((x, i) => {
+    const r = MEDICAL.FIRST + i;
+    sh.getRange(r, 1, 1, 3).merge().setValue(x.label).setNote(x.note);
+    const c = sh.getRange(r, vcol);
+    const v = (x.key in kept) ? kept[x.key] : '';
+    c.setValue(v === null || v === undefined ? '' : v).setBackground(COLORS.INPUT).setHorizontalAlignment('right');
+    if (x.fmt === 'int') c.setNumberFormat('0'); else setFormat_(c, x.fmt);
+    if (x.fmt === 'date') c.setDataValidation(buildValidation_({ date: true }));
+    else c.setDataValidation(SpreadsheetApp.newDataValidation().requireNumberBetween(0, x.fmt === 'int' ? 2100 : 1000000).setAllowInvalid(false)
+      .setHelpText(x.fmt === 'int' ? 'Type the year, for example 2027.' : 'Type an amount of 0 or more.').build());
+    setNamedRange_('MED_' + x.key, c);
+  });
+  const cell = (k) => '$D$' + (MEDICAL.FIRST + MEDICAL.INPUTS.findIndex(x => x.key === k));
+  // four worked-out lines under the inputs: left and how far along, for the deductible and the out-of-pocket maximum. A figure is
+  // shown only when both of its cells are typed, so a blank is never read as $0 (data review 2026-11-30)
+  const lr = MEDICAL.FIRST + MEDICAL.INPUTS.length;
+  const both = (a, b, ask) => 'IF(' + cell(a) + '="","Type the ' + ask[0] + '",IF(' + cell(b) + '="","Type the ' + ask[1] + '",';
+  const worked = [
+    ['Deductible left', '=' + both('DEDUCTIBLE', 'DED_MET', ['deductible', 'amount met']) + 'MAX(N(' + cell('DEDUCTIBLE') + ')-N(' + cell('DED_MET') + '),0)))', 'currency'],
+    ['Deductible met', '=' + both('DEDUCTIBLE', 'DED_MET', ['deductible', 'amount met']) + 'IF(N(' + cell('DEDUCTIBLE') + ')=0,"",MIN(N(' + cell('DED_MET') + ')/N(' + cell('DEDUCTIBLE') + '),1))))', 'percent'],
+    ['Out-of-pocket left', '=' + both('OOP_MAX', 'OOP_SPENT', ['maximum', 'amount spent']) + 'MAX(N(' + cell('OOP_MAX') + ')-N(' + cell('OOP_SPENT') + '),0)))', 'currency'],
+    ['Out-of-pocket reached', '=' + both('OOP_MAX', 'OOP_SPENT', ['maximum', 'amount spent']) + 'IF(N(' + cell('OOP_MAX') + ')=0,"",MIN(N(' + cell('OOP_SPENT') + ')/N(' + cell('OOP_MAX') + '),1))))', 'percent'],
+  ];
+  worked.forEach((w, i) => {
+    sh.getRange(lr + i, 1, 1, 3).merge().setValue(w[0]).setFontWeight('bold');
+    const c = sh.getRange(lr + i, vcol).setFormula(w[1]).setFontWeight('bold').setHorizontalAlignment('right');
+    setFormat_(c, w[2]);
+  });
+  sh.getRange(MEDICAL.FIRST, 1, lr + worked.length - MEDICAL.FIRST, 4).setBorder(true, true, true, true, true, true, COLORS.BORDER, SpreadsheetApp.BorderStyle.SOLID);
+  // stale figures: another year's, or more than 45 days old
+  const yr = cell('PLAN_YEAR'), asof = cell('AS_OF');
+  sh.getRange(lr + worked.length, 1, 1, 4).merge().setFormula('=IF(' + yr + '="","",IF(N(' + yr + ')<>YEAR(TODAY()),"These figures are for "&' + yr + '&": type this year\'s from the insurer\'s site.",IF(AND(ISNUMBER(' + asof + '),TODAY()-' + asof + '>45),"These figures are "&(TODAY()-' + asof + ')&" days old: check the insurer\'s site.","")))')
+    .setFontSize(9).setFontStyle('italic').setFontColor(COLORS.OVER_FONT);
+  // right: the open bills against the HSA (labels F:H, value I)
+  styleSectionBar_(sh.getRange(MEDICAL.BAR, 6, 1, 4), 'Bills and the HSA');
+  const right = [
+    ['Still owed on the bills below', R('=SUM([@@stillOwed])'), 'Bills not paid yet (deleted rows left out).'],
+    ['HSA balance', R('=IF(COUNTIFS([ACCOUNTS.accountType],"HSA")=0,"No HSA on Accounts",SUMIFS([ACCOUNTS.currentBalance],[ACCOUNTS.accountType],"HSA"))'), 'The HSA on Accounts. It grows with each paycheck\'s HSA deposit; type the new balance there after paying a bill from it.'],
+    ['Not covered by the HSA', '=IF(ISNUMBER($I$' + (MEDICAL.FIRST + 1) + '),MAX(N($I$' + MEDICAL.FIRST + ')-$I$' + (MEDICAL.FIRST + 1) + ',0),"")', 'What would have to come from checking if every open bill were paid from the HSA today.'],
+  ];
+  right.forEach((x, i) => {
+    const r = MEDICAL.FIRST + i;
+    sh.getRange(r, 6, 1, 3).merge().setValue(x[0]).setNote(x[2]);
+    sh.getRange(r, 9).setFormula(x[1]).setHorizontalAlignment('right');
+    setFormat_(sh.getRange(r, 9), 'currency');
+  });
+  sh.getRange(MEDICAL.FIRST + 2, 6, 1, 4).setFontWeight('bold');
+  sh.getRange(MEDICAL.FIRST, 6, 3, 4).setBorder(true, true, true, true, true, true, COLORS.BORDER, SpreadsheetApp.BorderStyle.SOLID);
+  sh.getRange(MEDICAL.FIRST + 4, 6, 4, 4).merge().setValue('Paid from the HSA: not counted as monthly spending, because the HSA is filled from pay before taxes; type the new HSA balance on Accounts. Paid from checking or a card: counted as Health spending, as usual. Claims still Pending are not in the total until the insurer decides.')
+    .setWrap(true).setFontSize(9).setFontStyle('italic').setFontColor(COLORS.MUTED_TEXT).setVerticalAlignment('top');
+  sh.setFrozenRows(0);
+}
+
 /* ---------- Debts: "Paused · 6.0%" in the APR cell while a pause is in effect ---------- */
 
 function debtPauseActive_(paused, until) {
@@ -643,11 +740,12 @@ function applyTableFormats_(sh, def) {
 }
 
 function buildCoreTables_() {
-  ['TODO', 'STRAT', 'SAVEJ', 'GOALPLAN', 'INCOME', 'EXPECT', 'TX', 'RECUR', 'BILLCHG', 'UTIL', 'GROCNAMES', 'GROC', 'RECEIPTS', 'FUNDS', 'DEBTS', 'QDR', 'CREDIT'].forEach(key => {
+  ['TODO', 'STRAT', 'SAVEJ', 'GOALPLAN', 'INCOME', 'EXPECT', 'TX', 'RECUR', 'BILLCHG', 'UTIL', 'GROCNAMES', 'GROC', 'RECEIPTS', 'FUNDS', 'DEBTS', 'MEDBILLS', 'QDR', 'CREDIT'].forEach(key => {
     const def = tdef_(key);
     const sh = buildTableSheet_(def);
     if (key === 'RECUR') buildRecurringTop_(sh, def);
     if (key === 'DEBTS') buildDebtsTop_(sh, def);
+    if (key === 'MEDBILLS') buildMedicalTop_(sh, def);
     if (key === 'FUNDS') buildFundsGuide_(sh, def);
     if (key === 'TODO') buildTodoTop_(sh, def);
     if (key === 'SAVEJ') buildSavingsSection_(sh);
