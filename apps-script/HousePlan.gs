@@ -3,13 +3,14 @@
  * the money plan month by month (moneyPlan_, shown by Finance Tracker → House plan summary): what is left over each month, less
  * some wiggle room, goes to the credit cards, then the student loans, then any extra on the car, then the emergency fund, then the
  * house, in the order the owner chose; a paid-off debt's minimum payment joins the plan; a parental leave without pay draws on the
- * emergency fund. The owner types the house price and the plan's settings in column B (named HOUSE_<KEY>, kept on rebuild).
+ * emergency fund; coming changes (a payment that restarts, a new education fund) count from the month they start; a student loan
+ * on PSLF gets its regular payment only. The owner types the house price and the plan's settings in column B (named HOUSE_<KEY>, kept on rebuild).
  * housePlan_ and moneyPlan_ are pure JavaScript, for the page, the QA checks and the tests. No household numbers live in this
  * file: the defaults are general assumptions, and the leave is blank until the owner fills it in.
  */
 
 const HOUSE = {
-  WIDTH: 5,
+  WIDTH: 6,
   INPUT_BAR: 4, INPUT_FIRST: 5,
   // the inputs, in order from INPUT_FIRST (one per row); def: the value a new tab starts with ('' = left for the owner)
   // lo/hi: the range a cell accepts (percent cells take 10% or 0.10, never 10)
@@ -33,13 +34,36 @@ const HOUSE = {
     { key: 'LEAVESAVED', lo: 0, hi: 100000, label: 'Costs that pause during the leave (a month)', fmt: 'currency', def: 0, note: 'Monthly costs that stop while the leave lasts, such as childcare that is not needed then.' },
   ],
 };
+// coming changes (the owner, 2026-11-30): monthly costs or savings that start (or end) later, such as a student loan payment that
+// restarts or a second child's education savings. They count in the money plan from their start month only; today's costs on the
+// Financial Summary are not touched. Typed by the owner in A:E of these rows (named HOUSE_CHANGES, kept on rebuild); F is worked out.
+HOUSE.CHANGES = {
+  ROWS: 8,
+  COLS: ['What it is', 'Each month', 'Starts (month)', 'Ends (month, optional)', 'Linked to (Debt or Fund ID, optional)', 'In the plan'],
+};
 // the rows below the inputs, worked out from how many inputs there are
 HOUSE.INPUT_LAST = HOUSE.INPUT_FIRST + HOUSE.INPUTS.length - 1;
-HOUSE.COST_BAR = HOUSE.INPUT_LAST + 2; HOUSE.COST_FIRST = HOUSE.COST_BAR + 1;   // 12 rows
+HOUSE.CHG_BAR = HOUSE.INPUT_LAST + 2; HOUSE.CHG_HEAD = HOUSE.CHG_BAR + 1; HOUSE.CHG_FIRST = HOUSE.CHG_HEAD + 1;
+HOUSE.CHG_LAST = HOUSE.CHG_FIRST + HOUSE.CHANGES.ROWS - 1;
+HOUSE.COST_BAR = HOUSE.CHG_LAST + 2; HOUSE.COST_FIRST = HOUSE.COST_BAR + 1;   // 12 rows
 HOUSE.CASH_BAR = HOUSE.COST_FIRST + 13; HOUSE.CASH_FIRST = HOUSE.CASH_BAR + 1;  // 4 rows
 HOUSE.PLAN_BAR = HOUSE.CASH_FIRST + 5; HOUSE.PLAN_ROW = HOUSE.PLAN_BAR + 1;
 HOUSE.NOTE_ROW = HOUSE.PLAN_ROW + 2; HOUSE.LAST_ROW = HOUSE.NOTE_ROW + 2;
 HOUSE.RETIRED = ['MONTHLY']; // inputs of an earlier layout: their names are removed on rebuild
+
+/** The "In the plan" formula of a coming-changes row: the same rules as comingChanges_, in words. */
+function houseChangeStatusFormula_(rr) {
+  const A = '$A' + rr, B = '$B' + rr, C = '$C' + rr, Dd = '$D' + rr, L = 'UPPER(TRIM($E' + rr + '))';
+  const isDebt = 'LEFT(' + L + ',5)="DEBT-"', isFund = 'LEFT(' + L + ',5)="FUND-"', isRec = 'LEFT(' + L + ',4)="REC-"';
+  const paid = 'OR(AND(' + isDebt + ',IFERROR(N(INDEX([DEBTS.minPayment],MATCH(' + L + ',[DEBTS.id],0)))>0,FALSE)),AND(' + isFund + ',IFERROR(N(INDEX([FUNDS.plannedMonthly],MATCH(' + L + ',[FUNDS.id],0)))>0,FALSE)),'
+    + 'AND(' + isRec + ',IFERROR(AND(INDEX([RECUR.active],MATCH(' + L + ',[RECUR.id],0))=TRUE,INDEX([RECUR.group],MATCH(' + L + ',[RECUR.id],0))<>"Loans"),FALSE)))';
+  const found = 'OR(' + L + '="",AND(' + isDebt + ',COUNTIF([DEBTS.id],' + L + ')>0),AND(' + isFund + ',COUNTIF([FUNDS.id],' + L + ')>0),AND(' + isRec + ',COUNTIF([RECUR.id],' + L + ')>0))';
+  const badDate = 'OR(AND(TRIM(' + C + '&"")<>"",NOT(ISNUMBER(' + C + '))),AND(TRIM(' + Dd + '&"")<>"",NOT(ISNUMBER(' + Dd + '))))';
+  return '=IF(TRIM(' + A + '&"")="","",IF(AND(TRIM(' + B + '&"")<>"",NOT(ISNUMBER(' + B + '))),"Each month is not a number: not counted",IF(N(' + B + ')=0,"",'
+    + 'IF(' + paid + ',"Already in your costs, so not counted here",IF(' + badDate + ',"A date is not understood: not counted (type it like 2/1/2027)",'
+    + 'IF(AND(ISNUMBER(' + Dd + '),ISNUMBER(' + C + '),' + Dd + '<DATE(YEAR(' + C + '),MONTH(' + C + '),1)),"Ends before it starts: not counted",'
+    + '"Counted "&IF(ISNUMBER(' + C + '),"from "&TEXT(' + C + ',"mmm yyyy"),"from next month")&IF(ISNUMBER(' + Dd + ')," to "&TEXT(' + Dd + ',"mmm yyyy"),"")&IF(' + found + ',""," (linked ID not found)")))))))';
+}
 
 /** The cell of an input, e.g. '$B$5' for PRICE. */
 function houseCell_(key) {
@@ -52,6 +76,10 @@ function buildHousePlan_() {
   const ss = ss_();
   const kept = {};
   HOUSE.INPUTS.forEach(x => { const nr = ss.getRangeByName('HOUSE_' + x.key); if (nr) kept[x.key] = nr.getValue(); });
+  // the coming changes the owner typed (A:E of the block, wherever an earlier layout put it); written back below
+  const chNr = ss.getRangeByName('HOUSE_CHANGES');
+  const keptChanges = chNr ? chNr.getValues().map(r => r.slice(0, 5)).filter(r => r.some(v => v !== '' && v !== null)) : [];
+  if (keptChanges.length > HOUSE.CHANGES.ROWS) throw new Error('The House Plan was not rebuilt: it has more coming changes than the new layout holds. Nothing was changed.');
   ss.getNamedRanges().filter(nr => HOUSE.RETIRED.some(k => nr.getName() === 'HOUSE_' + k)).forEach(nr => nr.remove());
   const sh = getOrCreateSheet_(SHEETS.HOUSE);
   const W = HOUSE.WIDTH;
@@ -61,7 +89,7 @@ function buildHousePlan_() {
   sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).clearDataValidations();
   ensureSheetSize_(sh, HOUSE.LAST_ROW, W);
   sh.setHiddenGridlines(true);
-  [330, 140, 110, 130, 380].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  [330, 140, 120, 150, 240, 300].forEach((w, i) => sh.setColumnWidth(i + 1, w));
   sh.getRange(1, 1, HOUSE.LAST_ROW, W).setFontColor(COLORS.TEXT).setFontSize(11).setVerticalAlignment('middle');
   styleTitleRow_(sh, 1, 'House Plan', W);
   styleNoteRow_(sh, 2, 'The full summary, with charts and what-ifs: Finance Tracker → 🏠 House & money plan. This tab holds the numbers behind it: change the yellow cells; everything else works itself out.', W);
@@ -97,6 +125,21 @@ function buildHousePlan_() {
       .setHelpText(/percent/.test(x.fmt) ? 'Type a percentage with the % sign, for example 10%, or as a decimal (0.10).' : 'Type an amount of 0 or more.').build());
     setNamedRange_('HOUSE_' + x.key, c);
   });
+
+  // 1b. coming changes: costs or savings that start later (counted in the money plan from their start month, never in today's costs)
+  bar(HOUSE.CHG_BAR, 'Coming changes (counted in the plan from the month they start)', 'Monthly costs or savings that start later, such as a loan payment that restarts or a new education fund. The money plan takes each one out from its Starts month (to its Ends month, if any). Today\'s costs on the Financial Summary do not change. Each month is the whole new payment. Link the row to the debt, fund or recurring bill it will become (a DEBT-, FUND- or REC- ID): once that payment is in the tracker (a Minimum Payment on the debt, a Planned Monthly on the fund, or the bill ticked Active; for a loan, use its DEBT- ID, since a Loans bill alone does not stop the row), the plan stops counting the row, so it is not counted twice. A row with no link counts until you clear it. A negative amount is a cost that goes away (for example childcare that ends). A start mid-month counts for that whole month.');
+  const CH = HOUSE.CHANGES, chFirst = HOUSE.CHG_FIRST, chN = CH.ROWS;
+  sh.getRange(HOUSE.CHG_HEAD, 1, 1, W).setValues([CH.COLS]).setFontWeight('bold').setBackground(COLORS.PALE_BLUE).setWrap(true);
+  const chIn = sh.getRange(chFirst, 1, chN, 5);
+  chIn.setBackground(COLORS.INPUT);
+  if (keptChanges.length) sh.getRange(chFirst, 1, keptChanges.length, 5).setValues(keptChanges);
+  setFormat_(sh.getRange(chFirst, 2, chN, 1), 'currency');
+  sh.getRange(chFirst, 3, chN, 2).setNumberFormat('mmm yyyy').setDataValidation(buildValidation_({ date: true }));
+  sh.getRange(chFirst, 2, chN, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireNumberBetween(-100000, 100000).setAllowInvalid(false).setHelpText('A monthly amount: positive for a new cost or saving, negative for a cost that goes away.').build());
+  // the status cell says what the plan does with the row (the same rules as comingChanges_)
+  for (let k = 0; k < chN; k++) sh.getRange(chFirst + k, 6).setFormula(F(houseChangeStatusFormula_(chFirst + k)));
+  sh.getRange(chFirst, 6, chN, 1).setFontColor(COLORS.MUTED_TEXT).setWrap(true);
+  setNamedRange_('HOUSE_CHANGES', sh.getRange(chFirst, 1, chN, W));
 
   // 2. the monthly cost of that house
   const P = 'N(' + I('PRICE') + ')', DOWN = 'N(' + I('DOWN') + ')';
@@ -170,6 +213,8 @@ function housePlan_(inp, rent, gross, takeHome) {
  *   a debt's min is its regular payment (minimum plus any planned extra); pausedUntil (a Date) keeps its interest at 0 until then
  *   o.leave      { start: Date or null, months, incomeLoss, costsSaved }: during the leave the month's money changes by
  *                costsSaved − incomeLoss; a month that comes out short is taken from the emergency fund
+ *   o.changes    [{ amount, start: Date or null, end: Date or null }]: coming changes (from comingChanges_, counted ones only); each
+ *                month from start (the first month when null) to end (inclusive; open when null) has amount less to work with
  * Each month: regular payments (interest added first; a debt's minimum stops once it is paid off and joins the plan the month
  * after), then what is left over, less the wiggle room, goes down the list: cards, loans, car extra, emergency fund, house.
  * Returns { rows, done: { cards, loans, car, ef, efRefilled, house }, leaveLow: { amount, month } (the emergency fund at its lowest
@@ -188,6 +233,9 @@ function moneyPlan_(o) {
   const lv = o.leave || {}, lvStart = lv.start instanceof Date ? new Date(lv.start.getFullYear(), lv.start.getMonth(), 1) : null;
   const inLeave = (d) => lvStart && n(lv.months) > 0 && d >= lvStart && d < new Date(lvStart.getFullYear(), lvStart.getMonth() + n(lv.months), 1);
   const owed = (list) => list.reduce((t, d) => t + Math.max(0, d.balance), 0);
+  const first = (x) => x instanceof Date ? new Date(x.getFullYear(), x.getMonth(), 1) : null;
+  const changes = (o.changes || []).map(c => ({ amount: n(c.amount), start: first(c.start), end: first(c.end) })).filter(c => c.amount !== 0);
+  const changeIn = (d) => changes.reduce((t, c) => t + ((!c.start || d >= c.start) && (!c.end || d <= c.end) ? c.amount : 0), 0);
   const done = {
     cards: owed(cards) <= 0.005 ? 'Done' : '', loans: owed(loans) <= 0.005 ? 'Done' : '', car: car ? '' : 'Done',
     ef: ef.target > 0 && ef.current >= ef.target - 0.005 ? 'Done' : '', efRefilled: '', house: house.needed !== '' && house.saved >= house.needed - 0.005 ? 'Done' : '',
@@ -196,8 +244,8 @@ function moneyPlan_(o) {
   const rows = [];
   for (let m = 0; m < months; m++) {
     const d = new Date(o.start.getFullYear(), o.start.getMonth() + m, 1);
-    const leaveNow = inLeave(d);
-    let money = n(o.leftOver) + freed + (leaveNow ? n(lv.costsSaved) - n(lv.incomeLoss) : 0);
+    const leaveNow = inLeave(d), change = changeIn(d);
+    let money = n(o.leftOver) + freed + (leaveNow ? n(lv.costsSaved) - n(lv.incomeLoss) : 0) - change;
     // 1. regular payments: the minimum is already in the month's costs; a debt that needs less than its minimum hands back the rest
     let newlyFreed = 0;
     all.forEach(x => {
@@ -210,7 +258,7 @@ function moneyPlan_(o) {
     // 2. the plan's share of what is left
     const keep = money > 0 ? money * wig : 0;
     let plan = money - keep;
-    const row = { month: d, leave: !!leaveNow, money, keep, toCards: 0, toLoans: 0, toCar: 0, toEF: 0, toHouse: 0, fromEF: 0, unassigned: 0, planned: ef.planned + house.planned };
+    const row = { month: d, leave: !!leaveNow, change, money, keep, toCards: 0, toLoans: 0, toCar: 0, toEF: 0, toHouse: 0, fromEF: 0, unassigned: 0, planned: ef.planned + house.planned };
     ef.current += ef.planned; house.saved += house.planned; // the funds' own Planned Monthly (already out of the left-over)
     if (plan < 0) { row.fromEF = -plan; ef.current += plan; drew = true; plan = 0; if (ef.current < 0) short = true; }
     const payDown = (list, key, cap) => {
@@ -242,6 +290,67 @@ function moneyPlan_(o) {
   return { rows, done, leaveLow, short };
 }
 
+/** A debt row with no balance entered yet (a loan whose details are still to come). Pure. */
+function debtHasNoBalance_(d) {
+  const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : 0;
+  return d.latestBalance === '' || d.latestBalance === null || d.latestBalance === undefined || (num(d.latestBalance) === 0 && !(d.balanceAsOf instanceof Date) && !d.linkedAccount);
+}
+
+/**
+ * What the Financial Summary takes out for debts but no debt uses, which goes back to the money plan. Pure.
+ * costed is what the Financial Summary takes out (every row, as its formula does: the larger of the minimums and the Loans bills,
+ * plus planned extras and the payoff planner's extra); kept is what really goes to debts: those with a balance (the plan pays them)
+ * and those with no balance entered yet (they keep their payment). Left over: Loans bills above the minimums, a paid-off debt's
+ * minimum still listed, the payoff planner's extra. Changed 2026-11-30: a debt with no balance used to be left out of both sides,
+ * which let a Loans bill hide its payment.
+ */
+function debtAddBack_(debts, loanBills, extraAll) {
+  const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : 0;
+  const rows = (debts || []).filter(d => d.id || d.name);
+  const costed = Math.max(rows.reduce((t, d) => t + num(d.minPayment), 0), num(loanBills)) + rows.reduce((t, d) => t + num(d.plannedExtra), 0) + num(extraAll);
+  const kept = rows.filter(d => (d.name && num(d.latestBalance) > 0) || debtHasNoBalance_(d));
+  return Math.max(0, costed - kept.reduce((t, d) => t + num(d.minPayment) + num(d.plannedExtra), 0));
+}
+
+/**
+ * A student loan on Public Service Loan Forgiveness (the owner, 2026-11-30): the money plan pays it on its regular payment only,
+ * since paying it early would be money lost to forgiveness. It shows by a PSLF Official Count on the row, or "PSLF" in Loan Status /
+ * Plan (not "not on PSLF", "non-PSLF" or "PSLF denied"). Pure.
+ */
+function isPslfLoan_(d) {
+  const st = String(d.loanStatus || '');
+  return d.debtType === 'Student Loan' && (typeof d.pslfOfficial === 'number' || (/\bPSLF\b/i.test(st) && !/\b(not|no|non|denied|ineligible)\b/i.test(st)));
+}
+
+/**
+ * The coming changes the money plan counts (the owner, 2026-11-30). Pure.
+ *   rows   the House Plan's change rows: [what, each month, starts, ends, linked ID] (blank cells '')
+ *   debts, funds, recur: the Debts, Savings & Reserves and Recurring Payments rows ({ id, minPayment } / { id, plannedMonthly } /
+ *          { id, active })
+ * Returns [{ name, amount, start, end, link, counted, why }] for every row with a name and an amount. A row linked to a debt with a
+ * Minimum Payment, a fund with a Planned Monthly or an active Recurring Payment outside the Loans group is already in today's costs
+ * (Likely Left Over), so it is not counted again. A Loans bill is not enough: the plan hands Loans bills above the debts' minimums
+ * back as spare money (debtAddBack_), so a loan payment counts as in the costs only through its debt's Minimum Payment. A Starts or Ends cell that is not a date leaves the row out (a typo would otherwise move the cost by months).
+ * The House Plan tab's "In the plan" column says the same in words (houseChangeStatusFormula_).
+ */
+function comingChanges_(rows, debts, funds, recur) {
+  const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : 0;
+  const date = (v) => v instanceof Date && !isNaN(v.getTime()) ? v : null;
+  const blank = (v) => v === '' || v === null || v === undefined || String(v).trim() === '';
+  const byId = (list, id) => (list || []).filter(x => String(x.id) === id)[0];
+  return (rows || []).filter(r => String(r[0] === null || r[0] === undefined ? '' : r[0]).trim() !== '' && num(r[1]) !== 0).map(r => {
+    const link = String(r[4] === null || r[4] === undefined ? '' : r[4]).trim().toUpperCase();
+    const start = date(r[2]), end = date(r[3]);
+    const d = /^DEBT-/.test(link) ? byId(debts, link) : null, f = /^FUND-/.test(link) ? byId(funds, link) : null, b = /^REC-/.test(link) ? byId(recur, link) : null;
+    let counted = true, why = '';
+    if ((d && num(d.minPayment) > 0) || (f && num(f.plannedMonthly) > 0) || (b && b.active === true && b.group !== 'Loans')) { counted = false; why = 'already in your costs'; }
+    else if ((!blank(r[2]) && !start) || (!blank(r[3]) && !end)) { counted = false; why = 'a date is not understood'; }
+    else if (start && end && end < new Date(start.getFullYear(), start.getMonth(), 1)) { counted = false; why = 'ends before it starts'; }
+    else if (link && !d && !f && !b) why = 'linked ID not found';
+    return { name: String(r[0]).trim(), amount: num(r[1]), start, end, link, counted, why };
+  });
+}
+
 /**
  * Everything the House Plan works from, read from the tracker now: the inputs on the House Plan tab and the figures the cost lines
  * and the money plan use. QA 6d and the House plan summary both start here, so they see the same numbers.
@@ -258,16 +367,19 @@ function houseContext_() {
   const asDebt = (d) => {
     const paused = d.interestPaused === true && !(d.pausedUntil instanceof Date && d.pausedUntil < now);
     return { name: String(d.name), balance: num(d.latestBalance), apr: paused && !(d.pausedUntil instanceof Date) ? 0 : num(d.apr), pausedUntil: paused && d.pausedUntil instanceof Date ? d.pausedUntil : null,
-      min: num(d.minPayment) + num(d.plannedExtra), paused, interest: num(d.estMonthlyInterest) };
+      min: num(d.minPayment) + num(d.plannedExtra), paused, interest: num(d.estMonthlyInterest), pslf: isPslf(d) };
   };
+  const isPslf = isPslfLoan_;
   const cards = live.filter(d => d.debtType === 'Credit Card').map(asDebt);
-  const loans = live.filter(d => d.debtType === 'Student Loan').map(asDebt);
+  const loans = live.filter(d => d.debtType === 'Student Loan' && !isPslf(d)).map(asDebt);
   const carRow = live.filter(d => d.debtType === 'Auto Loan')[0];
-  const others = live.filter(d => d.debtType !== 'Credit Card' && d.debtType !== 'Student Loan' && d !== carRow).map(asDebt);
+  const others = live.filter(d => d.debtType !== 'Credit Card' && (d.debtType !== 'Student Loan' || isPslf(d)) && d !== carRow).map(asDebt);
   const ef = funds.filter(f => f.fundType === 'Emergency Fund');
   const hf = inp.fund ? funds.filter(f => f.id === inp.fund)[0] : null;
   const active = expect.filter(x => x.active === true);
   const takeHomeOf = (p) => active.filter(x => x.person === p).reduce((t, x) => t + num(x.monthlyTakeHome), 0);
+  const chNr = ss.getRangeByName('HOUSE_CHANGES');
+  const chRows = chNr ? chNr.getValues() : [];
   const fs = ss.getSheetByName(SHEETS.FINSUM);
   const leftOver = fs && typeof FINSUM !== 'undefined' ? fs.getRange(FINSUM.CARD_VALUE, 7).getValue() : '';
   // Fixed Costs count debt payments as the Financial Summary does (the larger of the minimums and the Loans bills, plus planned
@@ -275,11 +387,8 @@ function houseContext_() {
   let extraAll = 0;
   try { const nr = ss.getRangeByName('SETTING_DEBT_EXTRA_ALL'); extraAll = nr ? num(nr.getValue()) : 0; } catch (e) { extraAll = 0; }
   const loanBills = recur.filter(x => x.active === true && x.group === 'Loans').reduce((t, x) => t + num(x.monthlyEq), 0);
-  // a debt with no balance entered yet keeps its payment (it goes to that debt, not to the plan)
-  const noBalance = (d) => d.latestBalance === '' || d.latestBalance === null || (num(d.latestBalance) === 0 && !(d.balanceAsOf instanceof Date) && !d.linkedAccount);
-  const known = debts.filter(d => d.name && !noBalance(d));
-  const costed = Math.max(known.reduce((t, d) => t + num(d.minPayment), 0), loanBills) + known.reduce((t, d) => t + num(d.plannedExtra), 0) + extraAll;
-  const modeled = live.reduce((t, d) => t + num(d.minPayment) + num(d.plannedExtra), 0);
+  const noBalance = debtHasNoBalance_;
+  const debtAddBack = debtAddBack_(debts, loanBills, extraAll);
   const today = new Date();
   return {
     inp,
@@ -290,10 +399,13 @@ function houseContext_() {
     gross: active.reduce((t, x) => t + num(x.monthlyGross), 0), takeHome: active.reduce((t, x) => t + num(x.monthlyTakeHome), 0),
     leaveIncome: inp.leaveperson ? takeHomeOf(inp.leaveperson) : 0,
     leftOver: typeof leftOver === 'number' ? leftOver : '',
-    debtAddBack: Math.max(0, costed - modeled), // budgeted for debts but paying none of the modeled ones (goes to the plan)
+    debtAddBack, // budgeted for debts but paying none of them (goes to the plan)
     efPlanned: ef.reduce((t, f) => t + num(f.plannedMonthly), 0), housePlanned: hf ? num(hf.plannedMonthly) : 0,
-    // debts the plan cannot count yet: a balance never entered (a loan whose details are still to come)
-    unknownDebts: debts.filter(d => d.name && noBalance(d)).map(d => String(d.name)),
+    // debts the plan cannot count yet: a balance never entered (a loan whose details are still to come); a PSLF loan's balance does
+    // not change the plan (it gets its payment only), so it is not listed
+    unknownDebts: debts.filter(d => d.name && noBalance(d) && !isPslf(d)).map(d => String(d.name)),
+    pslfDebts: debts.filter(d => d.name && isPslf(d)).map(d => String(d.name)),
+    changes: comingChanges_(chRows, debts, funds, recur),
     asOf: Utilities.formatDate(today, Session.getScriptTimeZone(), 'MMMM d, yyyy'),
     start: new Date(today.getFullYear(), today.getMonth() + 1, 1),
   };
@@ -314,6 +426,7 @@ function moneyPlanOptions_(c, inp, leftOver) {
     ef: { current: c.efCurrent, target: c.efTarget, planned: num(c.efPlanned) },
     house: { needed: num(i.price) > 0 ? hp.cash.total : '', saved: c.houseSaved, planned: num(c.housePlanned) },
     leave: { start: i.leavestart instanceof Date ? i.leavestart : null, months: num(i.leavemonths), incomeLoss: c.leaveIncome, costsSaved: num(i.leavesaved) },
+    changes: (c.changes || []).filter(x => x.counted),
   };
 }
 
@@ -325,7 +438,8 @@ function showHousePlan() {
   const ym = (d) => d instanceof Date ? [d.getFullYear(), d.getMonth()] : null;
   const debtsOut = (l) => l.map(x => Object.assign({}, x, { pausedUntil: ym(x.pausedUntil) }));
   const data = Object.assign({}, c, { start: ym(c.start), inp: Object.assign({}, c.inp, { leavestart: ym(c.inp.leavestart) }),
-    cards: debtsOut(c.cards), loans: debtsOut(c.loans), others: debtsOut(c.others), car: c.car ? debtsOut([c.car])[0] : null });
+    cards: debtsOut(c.cards), loans: debtsOut(c.loans), others: debtsOut(c.others), car: c.car ? debtsOut([c.car])[0] : null,
+    changes: (c.changes || []).map(x => Object.assign({}, x, { start: ym(x.start), end: ym(x.end) })) });
   // "<" is escaped so no text in the data can close the page's script tag
   t.dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
   t.planSrc = 'const housePlan_ = ' + housePlan_.toString() + ';\nconst moneyPlan_ = ' + moneyPlan_.toString() + ';'; // the page uses the very same arithmetic

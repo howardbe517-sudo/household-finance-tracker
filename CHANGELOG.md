@@ -1,5 +1,46 @@
 # CHANGELOG
 
+## 2026-11-30 — House & money plan: coming changes and PSLF
+- Why (the owner): long-term plans such as the house need payments that
+  start later, such as a student loan payment that restarts or a new
+  education fund for a second child. They should count in the projections
+  from the month they start, but not in today's costs.
+- `HousePlan.gs`: a **Coming changes** list on the House Plan tab (8 rows,
+  `HOUSE_CHANGES`, kept on rebuild).
+  - Columns: what it is, each month, starts, ends (optional), and what it is
+    linked to (a DEBT-, FUND- or REC- ID).
+  - An "In the plan" column says what the plan does with each row.
+  - The money plan takes each amount out from its start month to its end
+    month (`comingChanges_`, `moneyPlan_`).
+  - Once the linked debt has a Minimum Payment, the linked fund a Planned
+    Monthly, or the linked bill is Active, the row stops counting, so it is
+    not counted twice. A Starts or Ends cell typed as text is left out and
+    flagged.
+- PSLF: a student loan with a PSLF count, or PSLF in Loan Status / Plan, is
+  paid on its regular payment only and never early (`isPslfLoan_`). The plan
+  no longer waits for its balance.
+- The plan's add-back of unused debt money (`debtAddBack_`) now counts
+  every debt row, as the Financial Summary does. A new minimum on a loan
+  with no balance yet can no longer be hidden by a larger Loans bill.
+- `HouseDialog.html`: a "Coming changes" box. The student loans step says
+  when loans are on PSLF. "What this leaves out" mentions PSLF.
+- `BUILD_VERSION` 1.48.0. No table or header changes. The House Plan tab's
+  cost lines move down 10 rows; every reference follows the `HOUSE`
+  constants. Files changed in `apps-script/`: `HousePlan.gs`,
+  `HouseDialog.html`, `Config.gs`.
+- **Run Upgrade workbook.** Claude then fills in the coming changes and the
+  leave. Handoff: `handoffs/2026-11-30-coming-changes.json`.
+- Data review: three must-fix items (the PSLF wording on the student loans
+  step, a restarting payment hidden by Loans bills, and a recurring bill
+  counted twice), plus several should-fix items. All are fixed. A second
+  review found one more: a Loans-group bill alone no longer counts as "in
+  your costs"; a loan's payment counts through its debt's Minimum Payment.
+  A third check confirmed the fix.
+- Tested: Node mock (the plan's arithmetic, the rules, rows kept through
+  an upgrade). Not yet tested in Google: the "In the plan" formula and the
+  page.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-11-29 — Monthly review: groceries over three months; household on App Setup
 - Why (the owner): compare groceries with the USDA plans over a three-month
   average as well as the single month (one big shopping trip makes a month

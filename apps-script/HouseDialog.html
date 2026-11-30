@@ -131,6 +131,7 @@
       <tbody id="steps"></tbody>
     </table>
     <div class="callout" id="leaveBox" style="margin-top:12px" hidden></div>
+    <div class="callout" id="changeBox" style="margin-top:12px" hidden></div>
   </section>
 
   <section aria-labelledby="hMonths" class="panel">
@@ -186,6 +187,7 @@ const ymDate = (a) => Array.isArray(a) ? new Date(a[0], a[1], 1) : null;
 const start = ymDate(D.start);
 ['cards', 'loans', 'others'].forEach(k => D[k].forEach(x => { x.pausedUntil = ymDate(x.pausedUntil); }));
 if (D.car) D.car.pausedUntil = ymDate(D.car.pausedUntil);
+D.changes = (D.changes || []).map(x => Object.assign({}, x, { start: ymDate(x.start), end: ymDate(x.end) }));
 const COL = { cards: 'var(--card)', loans: 'var(--loan)', car: 'var(--car)', ef: 'var(--ef)', house: 'var(--house)', keep: 'var(--keep)', draw: 'var(--draw)', free: 'var(--free)' };
 
 // the housing payment is price × k + insurance; solving it for a target payment gives a price
@@ -227,7 +229,8 @@ function options() {
   const hp = housePlan_(inp, D.rent, D.gross, D.takeHome);
   return { start, months: 84, leftOver: leftOver + num(D.debtAddBack), wiggle: num(inp.wiggle), cards: D.cards, loans: D.loans, others: D.others, car: D.car, carExtra: num(inp.carextra),
     ef: { current: D.efCurrent, target: D.efTarget, planned: num(D.efPlanned) }, house: { needed: num(inp.price) > 0 ? hp.cash.total : '', saved: D.houseSaved, planned: num(D.housePlanned) },
-    leave: { start: inp.leavestart, months: num(inp.leavemonths), incomeLoss: D.leaveIncome, costsSaved: num(inp.leavesaved) } };
+    leave: { start: inp.leavestart, months: num(inp.leavemonths), incomeLoss: D.leaveIncome, costsSaved: num(inp.leavesaved) },
+    changes: D.changes.filter(x => x.counted) };
 }
 const when = (d, none) => d instanceof Date ? month(d) : d === 'Done' ? 'Done' : (none || 'after 7 years');
 
@@ -278,10 +281,13 @@ function render() {
   // steps
   const owed = (l) => l.reduce((t, x) => t + num(x.balance), 0);
   const unknownLoans = D.unknownDebts.filter(n => /student|loan/i.test(n) && !/car|auto/i.test(n));
+  const pslfN = (D.pslfDebts || []).length;
   const lvStart = inp.leavestart, lvN = num(inp.leavemonths);
   const steps = [
     ['1. Pay off the credit cards', usd(owed(D.cards), true), when(plan.done.cards), 'All of the plan money; interest included' + (D.cards.some(c => c.paused) ? ' (paused where the card says so)' : '')],
-    ['2. Pay off the student loans', D.loans.length ? usd(owed(D.loans), true) : '—', D.loans.length ? when(plan.done.loans) : 'Waiting for details', D.loans.length ? 'All of the plan money once the cards are gone' : 'No balance entered yet' + (unknownLoans.length ? ' (' + unknownLoans.map(esc).join(', ') + ')' : '') + ': this step is skipped until it is, so the dates below are early'],
+    ['2. Pay off the student loans', D.loans.length ? usd(owed(D.loans), true) : '—', D.loans.length ? when(plan.done.loans) : (unknownLoans.length ? 'Waiting for details' : 'Done'),
+      (D.loans.length ? 'All of the plan money once the cards are gone' : unknownLoans.length ? 'No balance entered yet (' + unknownLoans.map(esc).join(', ') + '): this step is skipped until it is, so the dates below are early' : (pslfN ? '' : 'No student loans to pay off early'))
+      + (pslfN ? (D.loans.length || unknownLoans.length ? '. ' : '') + 'On PSLF, regular payment only, never paid early: ' + D.pslfDebts.map(esc).join(', ') : '')],
     ['3. The car', D.car ? usd(D.car.balance, true) : '—', D.car ? when(plan.done.car) : 'Done', D.car ? (num(inp.carextra) > 0 ? usd(inp.carextra) + ' a month extra once the loans are gone' : 'Regular payment only (' + usd(D.car.min, true) + ')') : ''],
     ['4. Fill the emergency fund', D.efTarget > 0 ? usd(D.efCurrent) + ' of ' + usd(D.efTarget) : usd(D.efCurrent), D.efTarget > 0 ? when(plan.done.ef) : 'No target set', lvN > 0 && plan.rows.some(r => r.fromEF > 0) ? 'Carries the leave; full again ' + when(plan.done.efRefilled) : 'Up to its target on Savings & Reserves'],
     ['5. Save for the house', usd(D.houseSaved) + ' of ' + usd(p.cash.total), when(ready), 'Everything left after the steps above'],
@@ -299,6 +305,18 @@ function render() {
       + (plan.short ? ' <b>The emergency fund runs out during the leave.</b>' : '');
   } else { $('leaveBox').hidden = true; }
 
+  // coming changes (House Plan tab): counted from the month they start
+  if (D.changes.length) {
+    const span = (x) => (x.start ? 'from ' + month(x.start) : 'from ' + month(start)) + (x.end ? ' to ' + month(x.end) : '');
+    const amt = (x) => x.amount < 0 ? usd(-x.amount) + ' a month less in costs' : usd(x.amount) + ' a month';
+    const on = D.changes.filter(x => x.counted), off = D.changes.filter(x => !x.counted);
+    $('changeBox').hidden = false;
+    $('changeBox').innerHTML = '<b>Coming changes in the plan:</b> '
+      + (on.length ? on.map(x => esc(x.name) + ', ' + amt(x) + ' ' + esc(span(x)) + (x.why ? ' (' + esc(x.why) + ')' : '')).join('; ') + '.' : 'none counted.')
+      + (off.length ? ' <span class="small">Not counted here: ' + off.map(x => esc(x.name) + ' (' + esc(x.why) + ')').join('; ') + '.</span>' : '')
+      + ' <span class="small">Change them on the House Plan tab.</span>';
+  } else { $('changeBox').hidden = true; }
+
   // chart and month table
   $('legend').innerHTML = [['cards', 'Credit cards'], ['loans', 'Student loans'], ['car', 'Car extra'], ['ef', 'Emergency fund'], ['house', 'House'], ['keep', 'Wiggle room'], ['free', 'Free (every goal met)'], ['draw', 'Taken from the emergency fund']].map(x => '<span><span class="dot" style="background:' + COL[x[0]] + '"></span>' + x[1] + '</span>').join('') + (lvN > 0 ? '<span><span class="dot" style="background:var(--warn-soft);border:1px solid var(--warn)"></span>Leave</span>' : '');
   $('chart').innerHTML = chart(plan);
@@ -306,7 +324,7 @@ function render() {
   const hIdx = plan.done.house instanceof Date ? plan.rows.findIndex(r => r.month.getTime() === plan.done.house.getTime()) : -1;
   const shown = hIdx >= 0 ? Math.min(plan.rows.length, hIdx + 4) : plan.rows.length;
   $('monthsT').innerHTML = plan.rows.slice(0, shown).map(r => '<tr' + (r.leave ? ' class="lv"' : '') + '><td>' + esc(month(r.month)) + '</td><td class="n">' + usd(r.money) + '</td>' + cell(r.keep) + cell(r.toCards) + cell(r.toLoans) + cell(r.toCar) + '<td class="n">' + (r.fromEF > 0 ? '−' + usd(r.fromEF) : (r.toEF > 0.5 ? usd(r.toEF) : '')) + '</td>' + cell(r.toHouse) + '<td class="n">' + usd(r.efBalance) + '</td></tr>').join('');
-  $('planNote').textContent = 'Showing ' + shown + ' months (the plan runs 84). Dates are estimates. Each month starts from Likely Left Over on the Financial Summary (after every bill, the regular debt payments and planned savings), keeps ' + Math.round(num(inp.wiggle) * 100) + '% as wiggle room, and puts the rest toward the steps in order. A paid-off debt\'s regular payment joins the plan the month after. Interest is added on the debts each month.';
+  $('planNote').textContent = 'Showing ' + shown + ' months (the plan runs 84). Dates are estimates. Each month starts from Likely Left Over on the Financial Summary (after every bill, the regular debt payments and planned savings), takes out any coming changes from the month they start, keeps ' + Math.round(num(inp.wiggle) * 100) + '% as wiggle room, and puts the rest toward the steps in order. A paid-off debt\'s regular payment joins the plan the month after. Interest is added on the debts each month.';
 
   // where you stand
   const stand = [
@@ -314,7 +332,7 @@ function render() {
     ['Likely left over', D.leftOver === '' ? '—' : usd(D.leftOver) + ' a month', 'Financial Summary: what a typical month leaves'],
     ['Rent now', D.rent > 0 ? usd(D.rent) + ' a month' : 'not on Recurring Payments', ''],
   ];
-  D.cards.concat(D.loans, D.car ? [D.car] : [], D.others).forEach(c => stand.push(['Owed on ' + c.name, usd(c.balance, true), (c.paused ? 'interest paused' : (c.apr ? (c.apr * 100).toFixed(1) + '% APR' : '')) + (c.min ? ' · ' + usd(c.min, true) + ' a month' : '')]));
+  D.cards.concat(D.loans, D.car ? [D.car] : [], D.others).forEach(c => stand.push(['Owed on ' + c.name, usd(c.balance, true), (c.paused ? 'interest paused' : (c.apr ? (c.apr * 100).toFixed(1) + '% APR' : '')) + (c.min ? ' · ' + usd(c.min, true) + ' a month' : '') + (c.pslf ? ' · PSLF: regular payment only' : '')]));
   stand.push(['Emergency fund', usd(D.efCurrent) + ' of ' + usd(D.efTarget), D.efNeeded > 0 ? usd(D.efNeeded) + ' to go' : 'at its target']);
   stand.push(['Saved for the house', D.houseFund ? usd(D.houseSaved) : 'no house fund yet', D.houseFund ? D.houseFund : 'Pick one on the House Plan tab once you open it']);
   $('stand').innerHTML = stand.map(r => '<tr><td>' + esc(r[0]) + (r[2] ? '<div class="small">' + esc(r[2]) + '</div>' : '') + '</td><td class="n">' + esc(r[1]) + '</td></tr>').join('');
@@ -348,9 +366,10 @@ function render() {
 
   // what it leaves out
   const lo = [];
+  if ((D.pslfDebts || []).length) lo.push('Student loans on PSLF (' + D.pslfDebts.map(esc).join(', ') + ') get their regular payment only, never extra: paying them early would be money lost to forgiveness. The plan shows no forgiveness date.');
   if (D.unknownDebts.length) lo.push('Debts with no balance entered yet, so the plan cannot count them: ' + D.unknownDebts.map(esc).join(', ') + '. Once they are on Debts, their payoff joins the plan and the later dates move.');
   lo.push('Likely Left Over rests on few months of records so far; it firms up as more months are recorded.');
-  lo.push('Raises, price changes and rate changes over the next few years. The same left-over every month is assumed, apart from the leave.');
+  lo.push('Raises, price changes and rate changes over the next few years. The same left-over every month is assumed, apart from the leave and the coming changes on the House Plan tab.');
   lo.push('A bigger emergency fund once you own: repairs come in big lumps.');
   $('leftout').innerHTML = lo.map(x => '<li>' + x + '</li>').join('');
 }
