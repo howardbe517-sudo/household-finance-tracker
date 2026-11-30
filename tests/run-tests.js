@@ -2027,7 +2027,7 @@ R(`PropertiesService.getScriptProperties().deleteProperty('PLAID_PENDING_LINK')`
   if (ssx.getRangeByName('MED_DEDUCTIBLE').getValue() === 3000 && ssx.getRangeByName('MED_PLAN_YEAR').getValue() === 2026 && m2.getRange(def.firstRow, 1).getValue() === 'MED-001' && m2.getRange(def.firstRow, 10).getValue() === 150) ok('Upgrade workbook redraws the Medical Bills top and keeps the plan-year figures and every bill'); else bad('Medical Bills after upgrade: ' + JSON.stringify([ssx.getRangeByName('MED_DEDUCTIBLE').getValue(), m2.getRange(def.firstRow, 1).getValue()]));
   m2.getRange(def.firstRow, 1, 1, 10).setValues([['', '', '', '', '', '', '', '', '', '']]); ssx.getRangeByName('MED_DEDUCTIBLE').setValue(''); ssx.getRangeByName('MED_PLAN_YEAR').setValue(''); // test-only: back to empty
   // a workbook from before 3.30: the tab is added by the upgrade
-  ssx.deleteSheet(m2); M.INPUTS.forEach(x => ssx.namedRanges.delete('MED_' + x.key));
+  ssx.sheets = ssx.sheets.filter(x => x !== m2); M.INPUTS.forEach(x => ssx.namedRanges.delete('MED_' + x.key)); // the in-memory mock only
   const rep = R(`upgradeWorkbook_()`);
   const m3 = ssx.getSheetByName(SHEETS.MEDICAL);
   if (m3 && m3.getRange(def.headerRow, 1).getValue() === 'Bill ID' && ssx.namedRanges.has('MED_OOP_MAX') && rep.some(x => /Added tab: Medical Bills/.test(x))) ok('Upgrade workbook adds the Medical Bills tab to a workbook that does not have it yet'); else bad('Medical Bills added by upgrade: ' + JSON.stringify(rep.filter(x => /Medical/.test(x))));
