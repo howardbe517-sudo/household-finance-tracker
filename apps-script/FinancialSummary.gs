@@ -231,27 +231,27 @@ function buildFinancialSummary_() {
   mergePut('A' + FINSUM.DEBT_NOTE + ':I' + FINSUM.DEBT_NOTE, F('=IFERROR("PSLF (lowest loan): "&TEXTJOIN(", ",TRUE,MAP(UNIQUE(FILTER([DEBTS.owner],([DEBTS.group]="Student Loans")*([DEBTS.pslfEstimated]<>""))),LAMBDA(o,o&" "&MINIFS([DEBTS.pslfEstimated],[DEBTS.owner],o,[DEBTS.group],"Student Loans")&"/120"))),"")'))
     .setFontSize(9).setFontColor(COLORS.BOX_LINES);
 
-  /* --- Income by Person: average per month over the period, and last month --- */
-  styleSectionBar_(sh.getRange('A' + FINSUM.INCOME_BAR + ':I' + FINSUM.INCOME_BAR), 'Income by Person');
-  // says what the averages cover: full months only, or this month so far while there is none
-  sh.getRange('A' + FINSUM.INCOME_BAR).setFormula('="Income by Person — "&IF(' + PROV + ',TEXT(' + CUR + ',"mmmm")&" so far (no full month on record yet)","average per month over "&' + DIV + '&IF(' + DIV + '=1," full month"," full months"))');
-  header('A' + FINSUM.INCOME_HEADER + ':F' + FINSUM.INCOME_HEADER, ['Person', 'Avg Gross', 'Avg Take-Home', 'Avg Deductions', 'Take-Home %', 'Latest Month Take-Home']);
-  sh.getRange('F' + FINSUM.INCOME_HEADER).setFormula('=IF(' + PROV + ',"This Month So Far","Latest Full Month Take-Home")');
-  hoverNote_(sh, 'A' + FINSUM.INCOME_BAR, 'Paychecks on the Income tab, averaged over full months only: months that are over, starting with the first month the records cover from its start (a month that began partway through is left out, and so is the month still in progress). Until there is one full month, the figures are this month so far. Coming In at the top is different: it is the typical paycheck × paychecks per month from Expected Income.');
+  /* --- Income by Person: a typical month, from each person's regular paychecks --- */
+  // The owner, 2026-11-30: the Financial Summary is for the overall picture, so income by person is the typical month (typical
+  // paycheck × paychecks per month on Expected Income, the same figures as Coming In), not an average of particular months.
+  // One-off pay (an inactive Expected Income row) is left out; the Income tab and Monthly Summary hold what was actually paid.
+  styleSectionBar_(sh.getRange('A' + FINSUM.INCOME_BAR + ':I' + FINSUM.INCOME_BAR), 'Income by Person — a typical month (regular paychecks)');
+  header('A' + FINSUM.INCOME_HEADER + ':F' + FINSUM.INCOME_HEADER, ['Person', 'Gross', 'Take-Home', 'Deductions', 'Take-Home %', 'Take-Home per Year']);
+  hoverNote_(sh, 'A' + FINSUM.INCOME_BAR, 'Each person\'s regular paychecks from Expected Income: the typical paycheck × how many come in a month (weekly pay counts 52 a year, every other week 26). One-off pay, such as an occasional side job, is left out. The household take-home is the same figure as Coming In at the top. Per year is 12 typical months; with pay every other week, two months a year bring a third paycheck, which this already counts across the year. To change it, correct the typical paycheck or the pay frequency on Expected Income. What was actually paid each month is on the Income tab and the Monthly Summary.');
   [{ row: FINSUM.INCOME_BEN, name: 'Ben', color: COLORS.BEN }, { row: FINSUM.INCOME_VAL, name: 'Valerie', color: COLORS.VALERIE }].forEach(p => {
     put('A' + p.row, p.name).setFontWeight('bold');
-    put('B' + p.row, F('=' + avg('INCOME', 'gross', ',[INCOME.person],$A' + p.row)));
-    put('C' + p.row, F('=' + avg('INCOME', 'takeHome', ',[INCOME.person],$A' + p.row)));
-    put('D' + p.row, '=B' + p.row + '-C' + p.row);
+    put('B' + p.row, F('=SUMIFS([EXPECT.monthlyGross],[EXPECT.person],$A' + p.row + ',[EXPECT.active],TRUE)'));
+    put('C' + p.row, F('=SUMIFS([EXPECT.monthlyTakeHome],[EXPECT.person],$A' + p.row + ',[EXPECT.active],TRUE)'));
+    put('D' + p.row, '=IF(B' + p.row + '>0,B' + p.row + '-C' + p.row + ',"")'); // blank when no gross is entered (never a negative)
     put('E' + p.row, '=IF(B' + p.row + '>0,C' + p.row + '/B' + p.row + ',"")');
-    put('F' + p.row, F('=SUMIFS([INCOME.takeHome],[INCOME.month],' + PEND + ',[INCOME.person],$A' + p.row + ')'));
+    put('F' + p.row, '=C' + p.row + '*12');
     sh.getRange('A' + p.row + ':F' + p.row).setBackground(p.color);
   });
   const hh = FINSUM.INCOME_HH;
   put('A' + hh, 'Household').setFontWeight('bold');
   put('B' + hh, '=SUM(B' + FINSUM.INCOME_BEN + ':B' + FINSUM.INCOME_VAL + ')');
   put('C' + hh, '=SUM(C' + FINSUM.INCOME_BEN + ':C' + FINSUM.INCOME_VAL + ')');
-  put('D' + hh, '=B' + hh + '-C' + hh);
+  put('D' + hh, '=IF(B' + hh + '>0,B' + hh + '-C' + hh + ',"")');
   put('E' + hh, '=IF(B' + hh + '>0,C' + hh + '/B' + hh + ',"")');
   put('F' + hh, '=SUM(F' + FINSUM.INCOME_BEN + ':F' + FINSUM.INCOME_VAL + ')');
   sh.getRange('A' + hh + ':F' + hh).setBackground(COLORS.HOUSEHOLD).setFontWeight('bold');

@@ -162,7 +162,10 @@ present, and *Bank feed: auto-import detected transfers and card payments*.
   snapshot. They never make a month count as "a month with spending".
 - A purchase paid from a sinking or emergency fund is still spending in the
   month it happens, and it reduces the fund.
-- Financial Summary averages (Income by Person, Children) cover full months
+- Income by Person on the Financial Summary is the typical month from
+  Expected Income (regular paychecks; the same take-home as Coming In), not
+  an average of months (the owner, 2026-11-30).
+- Financial Summary averages (Children, the flexible average) cover full months
   only: months that are over, from the first month the records cover from
   its start (`summaryWindow_`); until there is one, this month so far.
 - Goals & Progress reads each goal's debt (Latest Balance) or fund (Current
