@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 2026-11-30 — Financial Summary: Income by Person is a typical month
+- Why (the owner): the Financial Summary is for the overall picture. Income
+  by Person read like a report on one month ("November so far"). The tracker
+  already knows the regular paychecks, so the table now shows a typical
+  month.
+- `FinancialSummary.gs`: Income by Person is each person's regular
+  paychecks from Expected Income: gross, take-home, deductions, take-home %
+  and take-home per year.
+  - The household take-home is the same figure as Coming In.
+  - One-off pay (an inactive Expected Income row) is left out.
+  - No month appears in the title. The month-by-month record stays on the
+    Income tab and the Monthly Summary.
+- `QA.gs`: the check compares each person with Expected Income, and the
+  household with Coming In.
+- `Reference.gs`: the Start Here wording.
+- `BUILD_VERSION` 1.48.1. Files changed in `apps-script/`:
+  `FinancialSummary.gs`, `QA.gs`, `Reference.gs`, `Config.gs`.
+- **Run Upgrade workbook.** Handoff: `handoffs/2026-11-30-income-typical.json`.
+- Data review: no must-fix. Should-fix items applied: the household compared
+  with Coming In in QA, Deductions blank when no gross is entered, and the
+  wording in PROJECT.md and Start Here.
+- Tested: Node mock. The owner's QA run before this change passed.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-11-30 — House & money plan: coming changes and PSLF
 - Why (the owner): long-term plans such as the house need payments that
   start later, such as a student loan payment that restarts or a new

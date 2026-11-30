@@ -1,0 +1,27 @@
+{
+  "title": "Income by Person, Typical Month",
+  "key": "household-finance-tracker-2026-11-30-income-typical",
+  "subtitle": "The Financial Summary's Income by Person now shows a typical month from your regular paychecks, not a particular month.",
+  "intro": [
+    "The code reaches your Sheet on its own. One **Upgrade workbook** redraws the Financial Summary.",
+    "**What changes:** Income by Person shows each person's regular paychecks for a typical month: gross, take-home, deductions, take-home % and take-home per year. The household take-home is the same as **Coming In** at the top. One-off pay, such as modeling, is left out.",
+    "**What does not change:** your data. What was actually paid each month stays on the Income tab and the Monthly Summary."
+  ],
+  "sections": [
+    {
+      "heading": "Restore point",
+      "steps": [
+        { "text": "In the Sheet, open **File → Version history → Name current version** and name it `Before income table 2026-11-30`." }
+      ]
+    },
+    {
+      "heading": "Run the upgrade",
+      "steps": [
+        { "text": "Reload the Sheet. Check that **Build Script Version** on the **App Setup** tab reads `1.48.1` (or later). If not, wait a minute and reload again." },
+        { "text": "Open **Finance Tracker → Upgrade workbook (keeps data)** and confirm.", "done": "The report finishes without errors." },
+        { "text": "Open the **Financial Summary** and scroll to **Income by Person**.", "done": "The title reads **a typical month (regular paychecks)**, and the Household take-home matches **Coming In** at the top." },
+        { "text": "Optional: open **Finance Tracker → Run QA checks**.", "done": "It says QA PASSED." }
+      ]
+    }
+  ]
+}

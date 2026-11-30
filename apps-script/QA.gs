@@ -374,13 +374,17 @@ function qaReport_() {
     const sameMonth = (a, b) => a instanceof Date && b instanceof Date && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
     const winProblems = [];
     if (!sameMonth(wShown.start, win.start) || !sameMonth(wShown.end, win.end) || Number(wShown.months) !== win.months) winProblems.push('window shown ' + mk(wShown.start) + ' to ' + mk(wShown.end) + ' (' + wShown.months + ') ≠ ' + mk(win.start) + ' to ' + mk(win.end) + ' (' + win.months + ')');
+    // income by person is the typical month from Expected Income (the owner, 2026-11-30), not the window's average
+    const expRows = readTable_(tdef_('EXPECT')).filter(x => x.active === true);
     [['Ben', FINSUM.INCOME_BEN], ['Valerie', FINSUM.INCOME_VAL]].forEach(p => {
-      const exp = sumWhere(inc, i => inP(i) && i.person === p[0], 'takeHome') / win.months;
+      const exp = expRows.filter(x => x.person === p[0]).reduce((s, x) => s + (typeof x.monthlyTakeHome === 'number' ? x.monthlyTakeHome : 0), 0);
       const got = fs.getRange('C' + p[1]).getValue();
-      if (!near(got, exp, 0.02)) winProblems.push(p[0] + ' average take-home ' + money(got) + ' ≠ ' + money(exp));
+      if (!near(got, exp, 0.02)) winProblems.push(p[0] + ' typical take-home ' + money(got) + ' ≠ ' + money(exp) + ' (Expected Income)');
     });
+    const hhTake = fs.getRange('C' + FINSUM.INCOME_HH).getValue(), cardTake = fs.getRange('A' + FINSUM.CARD_VALUE).getValue();
+    if (!near(hhTake, cardTake, 0.02)) winProblems.push('household take-home ' + money(hhTake) + ' ≠ Coming In ' + money(cardTake) + ' (an active Expected Income row with no Person?)');
     if (winProblems.length) fail('Financial Summary averages: ' + winProblems.join('; '));
-    else pass('Financial Summary averages cover ' + (win.provisional ? 'this month so far (no full month on record yet)' : win.months + ' full month(s), ' + mk(win.start) + ' to ' + mk(win.end)) + '; income by person matches the Income tab');
+    else pass('Financial Summary averages cover ' + (win.provisional ? 'this month so far (no full month on record yet)' : win.months + ' full month(s), ' + mk(win.start) + ' to ' + mk(win.end)) + '; income by person matches Expected Income');
     // the four cards: coming in, fixed costs, flexible (average), likely left over
     const V = FINSUM.CARD_VALUE;
     const shown = { take: fs.getRange('A' + V).getValue(), fixed: fs.getRange('C' + V).getValue(), flex: fs.getRange('E' + V).getValue(), left: fs.getRange('G' + V).getValue() };

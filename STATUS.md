@@ -1,5 +1,11 @@
 # STATUS
 
+2026-11-30 (build 1.48.1): Income by Person on the Financial Summary is the
+typical month from regular paychecks. The coming changes, leave, household
+line and Estimate column are filled in; the owner's QA passed on 1.48.0.
+Waiting for: the owner's upgrade, the other student loan's details, and the
+Spotify bill around Dec 16 (a scheduled check on Dec 17).
+
 2026-11-30 (build 1.48.0): the House & money plan counts coming changes
 (payments that start later) from their start month, and pays PSLF loans on
 their regular payment only. Waiting for the owner's upgrade; then Claude
