@@ -1,5 +1,12 @@
 # STATUS
 
+2026-11-30 (build 1.48.0): the House & money plan counts coming changes
+(payments that start later) from their start month, and pays PSLF loans on
+their regular payment only. Waiting for the owner's upgrade; then Claude
+fills in the coming changes, the leave and the Estimate column. Still
+missing for correct dates: the other student loan's balance, rate and
+payment.
+
 2026-11-29 (build 1.47.2): groceries compared over three months as well as
 one; the household makeup lives on App Setup and goes into the snapshot.
 Waiting for the owner's upgrade; then Claude fills in the household line.

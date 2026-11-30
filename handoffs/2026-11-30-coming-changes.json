@@ -1,0 +1,36 @@
+{
+  "title": "Coming Changes in the Plan",
+  "key": "household-finance-tracker-2026-11-30-coming-changes",
+  "subtitle": "Payments that start later now count in the house and money plan from the month they start, and a student loan on PSLF gets its regular payment only.",
+  "intro": [
+    "The code reaches your Sheet on its own. One **Upgrade workbook** brings the House Plan tab up to date (this also covers the earlier changes still waiting: the wiggle room, the leave, and the Firm/Rough estimates). Then Claude fills in your numbers.",
+    "**Coming changes:** a short list on the House Plan tab, under the yellow inputs. Each row is a monthly payment that starts later, such as a loan payment that restarts or a new education fund, with the month it starts. The plan takes it out from that month on. **Today's costs on the Financial Summary do not change.**",
+    "**Never counted twice:** each row is linked to the debt, fund or bill it will become. Once that payment is in the tracker for real (the loan's Minimum Payment, the fund's Planned Monthly, or the bill ticked Active), the plan stops counting the row by itself. The **In the plan** column says what the plan does with each row.",
+    "**PSLF:** a student loan on Public Service Loan Forgiveness is paid on its regular payment only. The plan never puts extra money toward it, since that would be lost to forgiveness. Spare money goes to the loans you are paying off instead.",
+    "**What does not change:** your data, and every total outside the house and money plan."
+  ],
+  "sections": [
+    {
+      "heading": "Restore point",
+      "steps": [
+        { "text": "In the Sheet, open **File → Version history → Name current version** and name it `Before coming changes 2026-11-30`." }
+      ]
+    },
+    {
+      "heading": "Run the upgrade",
+      "steps": [
+        { "text": "Reload the Sheet. Check that **Build Script Version** on the **App Setup** tab reads `1.48.0` (or later). If not, wait a minute and reload again." },
+        { "text": "Open **Finance Tracker → Upgrade workbook (keeps data)** and confirm.", "done": "The report finishes without errors. On the **House Plan** tab, a **Coming changes** list sits under the yellow inputs, with eight empty yellow rows." },
+        { "text": "Tell Claude the upgrade is done.", "done": "Claude fills in the coming changes, the leave and the Estimate column, and checks the results." }
+      ]
+    },
+    {
+      "heading": "Check the plan",
+      "steps": [
+        { "text": "On the **House Plan** tab, read the **In the plan** column of the coming changes.", "done": "Each row says **Counted from** its start month." },
+        { "text": "Open **Finance Tracker → 🏠 House & money plan**.", "done": "A box lists the coming changes. In **Month by month**, the Left over column drops in the month each one starts. Step 2 says which loan is on PSLF (regular payment only)." },
+        { "text": "When a payment really starts, enter it in the tracker as usual (or ask Claude to).", "done": "Its row on the House Plan tab now says **Already in your costs, so not counted here**." }
+      ]
+    }
+  ]
+}
