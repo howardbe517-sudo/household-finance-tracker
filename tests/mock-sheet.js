@@ -123,6 +123,7 @@ class Sheet {
   hideSheet() { this.hidden = true; return this; }
   showSheet() { this.hidden = false; return this; }
   isSheetHidden() { return this.hidden === true; }
+  getIndex() { return this.ss.sheets.indexOf(this) + 1; }
   protect() { const p = new Protection(this); this.protections.push(p); return p; }
   getProtections() { return this.protections.slice(); }
   setTabColor() { return this; }

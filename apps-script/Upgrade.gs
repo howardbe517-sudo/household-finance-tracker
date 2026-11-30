@@ -115,7 +115,8 @@ function upgradeWorkbookLocked_() {
 
   // 5. tab order
   // a hidden tab is shown while it is moved into place; the background tabs are hidden again right after (unless Show all tabs is on)
-  TAB_ORDER.forEach((name, i) => { const sh = ss.getSheetByName(name); if (sh) { if (sh.isSheetHidden()) sh.showSheet(); ss.setActiveSheet(sh); ss.moveActiveSheet(i + 1); } });
+  // only a tab out of place is moved (2026-11-30: moving all 39 every time pushed the upgrade past Apps Script's 6-minute limit)
+  TAB_ORDER.forEach((name, i) => { const sh = ss.getSheetByName(name); if (sh && sh.getIndex() !== i + 1) { if (sh.isSheetHidden()) sh.showSheet(); ss.setActiveSheet(sh); ss.moveActiveSheet(i + 1); } });
   ss.setActiveSheet(ss.getSheetByName(SHEETS.SPEND));
   const hid = applyTabVisibility_();
   if (hid) report.push(hid + ' background tabs are hidden (raw tables, calculated tables, setup). Nothing is removed: Finance Tracker → Show all tabs brings them back.');
