@@ -1,0 +1,19 @@
+{
+  "title": "Hide the Background Tabs",
+  "key": "household-finance-tracker-2026-11-30-tabs-hidden",
+  "subtitle": "The upgrade ran out of time at its very last step, so the background tabs are showing. One menu item hides them again.",
+  "intro": [
+    "**What happened:** Google stops any script after 6 minutes. Today's upgrade refreshed everything (the new Income by Person table included) and then ran out of time while putting the tabs back in order and hiding the background ones.",
+    "**What changed:** the upgrade now moves only the tabs that are out of place, which makes that last step much shorter. The update reaches your Sheet on its own.",
+    "**What does not change:** your data. Nothing was lost; the background tabs are only showing."
+  ],
+  "sections": [
+    {
+      "heading": "Hide the background tabs",
+      "steps": [
+        { "text": "Reload the Sheet. Check that **Build Script Version** on the **App Setup** tab reads `1.48.2` (or later). If not, wait a minute and reload again." },
+        { "text": "Open **Finance Tracker → Show everyday tabs only**.", "done": "About 19 tabs show again. Income, Transactions, Import Staging and the other background tabs are hidden (not removed: **Show all tabs** brings them back)." }
+      ]
+    }
+  ]
+}

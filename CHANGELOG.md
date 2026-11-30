@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## 2026-11-30 — Upgrade: faster at the end
+- Why: the owner's Upgrade workbook (1.48.1) stopped at Apps Script's 6-minute
+  limit ("Exceeded maximum execution time"). Everything was refreshed, but the
+  last step, putting the tabs in order and hiding the background tabs again,
+  did not finish, so the background tabs were left showing.
+- `Upgrade.gs`: only a tab that is out of place is moved. Before, all 39 tabs
+  were shown and moved on every upgrade.
+- `tests/mock-sheet.js`: the mock sheet reports its position (`getIndex`).
+- `BUILD_VERSION` 1.48.2. Files changed in `apps-script/`: `Upgrade.gs`,
+  `Config.gs`.
+- **No upgrade needed.** The owner runs Finance Tracker → Show everyday tabs
+  only once to hide the background tabs again. Handoff:
+  `handoffs/2026-11-30-tabs-hidden.json`.
+- No data review needed: no displayed number changes.
+- Tested: Node mock (the tab order is restored and the background tabs are
+  hidden after an upgrade).
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-11-30 — Financial Summary: Income by Person is a typical month
 - Why (the owner): the Financial Summary is for the overall picture. Income
   by Person read like a report on one month ("November so far"). The tracker

@@ -1,5 +1,10 @@
 # STATUS
 
+2026-11-30 (build 1.48.2): the 1.48.1 upgrade ran past the 6-minute limit at
+its last step (the tab order). Everything else was refreshed. The upgrade now
+moves only the tabs that are out of place. The owner re-hides the background
+tabs with Show everyday tabs only. Scheduled checks: Dec 2, Dec 14 and Dec 17.
+
 2026-11-30 (build 1.48.1): Income by Person on the Financial Summary is the
 typical month from regular paychecks. The coming changes, leave, household
 line and Estimate column are filled in; the owner's QA passed on 1.48.0.
