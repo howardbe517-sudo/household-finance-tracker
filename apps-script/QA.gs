@@ -232,6 +232,17 @@ function qaReport_() {
     else pass('House Plan: the monthly cost and the cash to save match the tracker\'s numbers');
   }
 
+  // Medical Bills (3.30): Still Owed on each row and the total at the top, worked out again from You Owe and Amount Paid
+  const msh = ss.getSheetByName(SHEETS.MEDICAL);
+  if (msh) {
+    const meds = readTable_(tdef_('MEDBILLS')).filter(r => r.id && r.isDeleted !== true);
+    const owedOf = (r) => Math.max(Number(r.youOwe || 0) - Number(r.amountPaid || 0), 0);
+    const badRows = meds.filter(r => !near(r.stillOwed, owedOf(r), 0.011)).map(r => r.id);
+    const total = meds.reduce((t, r) => t + owedOf(r), 0), shownTotal = msh.getRange(MEDICAL.FIRST, 9).getValue();
+    if (badRows.length || !near(shownTotal, total, 0.011)) fail('Medical Bills: still owed ' + (badRows.length ? 'differs on ' + badRows.slice(0, 5).join(', ') : 'total ' + money(shownTotal) + ' ≠ ' + money(total)));
+    else pass('Medical Bills: ' + meds.length + ' bill(s); still owed ' + money(total) + ' matches You Owe less Amount Paid on every row');
+  }
+
   /* 7. debts vs quarterly review (or the linked account's live balance when newer) */
   const qdr = readTable_(tdef_('QDR')).filter(q => q.quarterEnd instanceof Date);
   const accById = {};

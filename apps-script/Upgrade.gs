@@ -161,6 +161,7 @@ function upgradeTable_(key, report) {
       sh = buildTableSheet_(def); // getOrCreateSheet_ reuses an existing tab of that name; it never duplicates
       if (key === 'TODO') buildTodoTop_(sh, def);
       if (key === 'SAVEJ') buildSavingsSection_(sh);
+      if (key === 'MEDBILLS') buildMedicalTop_(sh, def);
       applyTableFormats_(sh, def);
       report.push('Added tab: ' + def.sheet);
       return;
@@ -187,6 +188,7 @@ function upgradeTable_(key, report) {
     if (addedCols.length) report.push(def.sheet + ': added column(s) ' + addedCols.join(', '));
     // Presentation strips hold no entered data, so they are simply redrawn to the current design.
     if (key === 'DEBTS') buildDebtsTop_(sh, def);
+    if (key === 'MEDBILLS') buildMedicalTop_(sh, def);
     if (key === 'RECUR') buildRecurringTop_(sh, def);
     if (key === 'NW') buildNetWorthHelper_(sh, def);
     if (key === 'FUNDS') buildFundsGuide_(sh, def);

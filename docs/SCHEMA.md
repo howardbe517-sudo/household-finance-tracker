@@ -1,6 +1,6 @@
 # Data Dictionary — Household Finance Tracker
 
-Schema version **3.29-savings-estimate-2026-11-28**. Generated from `apps-script/Config.gs` by `scripts/gen-schema.js` — do not edit by hand.
+Schema version **3.30-medical-bills-2026-11-30**. Generated from `apps-script/Config.gs` by `scripts/gen-schema.js` — do not edit by hand.
 
 Conventions: one record per row; stable IDs in column A; months stored as first-of-month dates; no merged cells inside raw tables; financial rows are soft-deleted (`Is Deleted`), never removed. Formula templates below use `[@key]` (same row), `[@@key]` (same column, open range) and `[TABLE.key]` (another table's column, open range) — see `Config.gs`.
 
@@ -25,6 +25,7 @@ Conventions: one record per row; stable IDs in column A; months stored as first-
 | RECEIPTS | Receipts | 4 | 5 | 1004 | RCP-0001 | 19 | no |
 | FUNDS | Savings & Reserves | 4 | 5 | 54 | FUND-001 | 16 | yes |
 | DEBTS | Debts | 7 | 8 | 57 | DEBT-001 | 29 | yes |
+| MEDBILLS | Medical Bills | 17 | 18 | 217 | MED-001 | 22 | yes |
 | QDR | Quarterly Debt Review | 4 | 5 | 404 | QDR-2026Q3-DEBT-001 | 11 | yes |
 | CREDIT | Credit Scores | 4 | 5 | 304 | CS-20261107-B-001 | 8 | yes |
 | STAGING | Import Staging | 4 | 5 | 1004 | IMP-000001 | 28 | no |
@@ -462,6 +463,37 @@ Named range `TBL_DEBTS` covers the header row through the last formula row.
 | AB | Paused Until | `pausedUntil` | date | input (date) | Added in 3.3: optional end date of the pause. After it passes, interest counts again by itself; leave blank for an open-ended pause. |
 | AC | Planned Extra Payment | `plannedExtra` | currency | input | Added in 3.8: extra paid toward this debt each month on top of the minimum, set from Finance Tracker → Payoff planner… (or typed here). The Monthly Plan subtracts it with the debt payments. |
 
+## Medical Bills (`MEDBILLS`)
+
+One row per medical bill: what the insurer did with the claim, what you owe and how it was paid. Paid from the HSA: not counted as monthly spending (the HSA is filled before taxes); type the new HSA balance on Accounts. Paid from checking or a card: counted as Health spending from the bank feed, as usual. Rows are never removed: tick Is Deleted.
+
+Named range `TBL_MEDBILLS` covers the header row through the last formula row.
+
+| Col | Header | Key | Type | Source | Formula / notes |
+|---|---|---|---|---|---|
+| A | Bill ID | `id` | text | input |  |
+| B | Service Date | `serviceDate` | date | input (date) |  |
+| C | Patient | `patient` | text | input |  |
+| D | Provider | `provider` | text | input |  |
+| E | What It Was | `description` | text | input |  |
+| F | Claim Status | `claimStatus` | text | dropdown: LIST_MED_CLAIM_STATUSES |  |
+| G | Amount Billed | `billed` | currency | input |  |
+| H | After Insurance Discount | `allowed` | currency | input |  |
+| I | Insurance Paid | `insurancePaid` | currency | input |  |
+| J | You Owe | `youOwe` | currency | input |  |
+| K | Applied to Deductible | `toDeductible` | currency | input |  |
+| L | Bill Due | `dueDate` | date | input (date) |  |
+| M | Amount Paid | `amountPaid` | currency | input |  |
+| N | Paid On | `paidDate` | date | input (date) |  |
+| O | Paid From | `paidFrom` | text | dropdown: LIST_MED_PAID_FROM |  |
+| P | Still Owed | `stillOwed` | currency | calculated | `=IF([@id]="","",IF([@isDeleted]=TRUE,0,MAX(N([@youOwe])-N([@amountPaid]),0)))` |
+| Q | Status | `status` | text | calculated | `=IF([@id]="","",IF([@isDeleted]=TRUE,"Deleted",IF([@claimStatus]="","Enter the claim status",IF([@claimStatus]="Pending","Waiting for the claim",IF(N([@amoun…` |
+| R | Transaction ID | `txId` | text | input |  |
+| S | Notes | `notes` | text | input |  |
+| T | Created At | `createdAt` | datetime | input |  |
+| U | Is Deleted | `isDeleted` | text | checkbox |  |
+| V | Deleted At | `deletedAt` | datetime | input |  |
+
 ## Quarterly Debt Review (`QDR`)
 
 Debt balances are reviewed in March, June, September and December instead of on the everyday Spending tab. One row per debt per quarter. Ending Balance feeds the Debts table and Monthly Summary.
@@ -763,6 +795,8 @@ One cell concatenates every applicable warning, separated by "; ". Template:
 | CONNECTION_STATUSES | Connection Statuses | Active, Needs Attention, Disconnected, Pending |
 | GROCERY_SOURCES | Grocery Sources | Costco export, Receipt photo |
 | RECEIPT_STATUSES | Receipt Statuses | Waiting, Matched, Check |
+| MED_CLAIM_STATUSES | Medical Claim Statuses | Pending, Applied to deductible, Partially paid, Paid in full, Denied |
+| MED_PAID_FROM | Medical Bill Paid From | HSA card, Checking, Credit card, Other |
 
 Derived lists (formula-driven from the taxonomy): `LIST_ALL_CATEGORIES`, `LIST_EXPENSE_CATEGORIES`, `LIST_ALL_SUBCATEGORIES`.
 
