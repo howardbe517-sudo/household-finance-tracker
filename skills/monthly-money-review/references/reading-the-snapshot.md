@@ -9,11 +9,11 @@ This file explains the parts that are most often misread.
 | Section | What it holds | Used for |
 |---|---|---|
 | How to read this | The tracker's definitions for this export | Everything |
-| Month in review | The last full month in detail: came in, spent, saved, debt payments, saved from pay before take-home (retirement, and the HSA deposits kept after medical bills paid from it), left over, by spending type, groceries, needs and wants, the flexible target, fees, a category table against the month before, the largest purchases | Slides 1 to 5: the heart of the deck |
+| Month in review | The last full month in detail: came in, spent, saved, debt payments, debt payments by debt (minimums paid and the extra on each), saved from pay before take-home (retirement with the pension; HSA deposits, medical bills paid from the HSA, and the HSA saved), left over, by spending type, groceries, needs and wants, the flexible target, fees, a category table against the month before, the largest purchases | Slides 1 to 5: the heart of the deck |
 | Groceries, typical month | Average groceries (and the alcohol in them) over the same full months as the typical month | Slide 5, the grocery comparison beside the single month |
 | Same month last year | The review month against the same month a year earlier (take-home, groceries, a category table), once a year of records exists; until then a line saying when it starts | Slide 5, and slide 2 when a category changed a lot |
 | This month so far | The same detail for the month in progress (partial) | Only when there is no full month yet; otherwise for questions about the current month |
-| Typical month | Coming in, fixed costs, flexible spending (average), likely left over | Slide 3, advice about spare money |
+| Typical month | Coming in, fixed costs, flexible spending (average), likely left over, regular savings a month (retirement and HSA from pay, planned savings) | Slide 3, advice about spare money; the regular savings rate on slide 5 |
 | Goals | The household's goals in priority order, with progress | Slide 7, all advice |
 | Money-saving changes | The Savings Journal: the household's strategies, changes made to save money (each with what it saves a year and a "since" date), the totals by category, firm against rough estimates, and stopped changes | Slide 12 (Well done: new this month, then overall), a line on slide 7, advice on where else to save |
 | Income (paychecks) | Paychecks by person and employer | Slide 1 |

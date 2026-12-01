@@ -30,9 +30,10 @@ because they change (the USDA food costs every month).
 
 ## 1. Groceries against the USDA Food Plans
 
-- **Source:** USDA Food and Nutrition Service, "USDA Food Plans: Monthly Cost
-  of Food Reports" (search for that title; the page is on fns.usda.gov or
-  fna.usda.gov). Each month has two reports: the Thrifty Food Plan, and the
+- **Source:** USDA Food and Nutrition Administration, "USDA Food Plans: Monthly
+  Cost of Food Reports" (search for that title; the page is on fna.usda.gov,
+  formerly fns.usda.gov). Quote age bands as each source prints them (the web
+  page and the reports have differed, for example 20–50 and 19–50). Each month has two reports: the Thrifty Food Plan, and the
   Low-Cost, Moderate-Cost and Liberal plans. Use the report for the review
   month, or the latest one if that month is not out yet, and say which.
 - **Method:**
@@ -51,7 +52,11 @@ because they change (the USDA food costs every month).
   are food prepared at home and do not include alcohol, eating out or
   non-food items. Say that alcohol was taken out. Always add the caveat that
   groceries may read high: a store charge not split by its receipt can
-  include household items, which a food-only benchmark leaves out.
+  include household items, which a food-only benchmark leaves out. The USDA
+  plans are reference budgets for a nutritious diet, not what similar
+  families actually spend; say so. Use the tracker's grocery figure as it
+  stands: a charge that posts on the 1st counts in the month it posted, and a
+  charge still waiting for review is not in it (mention a large one).
 - **Compare two figures, both without alcohol** (the household asked for
   both, because one month swings with a big shopping trip):
   - the review month: "Groceries" in Month in review, less its alcohol;
@@ -110,44 +115,80 @@ because they change (the USDA food costs every month).
 
 - **No lookup needed.** A common guideline: about 50% of income after taxes
   on needs, 30% on wants, 20% on savings and paying down debt beyond the
-  minimums.
-- **Savings taken from pay count, once (the household's choice).** Retirement
+  minimums. Call it a popular rule of thumb (consumer-finance writing, also
+  presented by the CFPB as adaptable), not research. Label this version as
+  counting the retirement and HSA money taken from pay.
+- **Three different figures; never blur them.**
+  1. **Last month, as it happened** (the 50/30/20 split below): what was
+     actually paid and saved.
+  2. **Regular savings rate:** "Regular savings a month" under Typical month
+     (retirement and HSA from pay + planned savings), divided by "Coming in
+     plus the payroll savings" on the same line. This is the best guide to
+     the ongoing plan. Money "set aside to spend later" (sinking funds for
+     gifts, car repairs) is not savings: leave it out of the rate and mention
+     it. Say it rests on the last regular pay stubs.
+  3. **The plan's projection:** the regular rate plus what the house and money
+     plan puts toward debts, the emergency fund and the house each month
+     (Likely left over less the wiggle room). Call it a projection, not a
+     savings rate achieved.
+- **Savings taken from pay count once (the household's choice).** Retirement
   contributions and HSA deposits come out of the paycheck before take-home.
-  Add them to BOTH income and savings, so they are neither left out nor
-  counted as saved from money that never arrived. Use the Month in review line
-  "Saved from pay before take-home (payroll)":
-  - retirement: the Retirement Contribution on the pay stubs, a required
-    pension contribution included;
-  - HSA: only what was kept, the deposits from pay less the medical bills paid
-    from the HSA that month (never below zero). The line says when the bills
-    were more than the deposits and drew down the HSA balance. Bills paid from the HSA are not
-    monthly spending, so the money that went straight back out is not
-    counted as saved either.
+  Use the Month in review line "Saved from pay before take-home (payroll)":
+  - retirement: the Retirement Contribution on the pay stubs. It includes a
+    required pension contribution; name it in the label, because it cannot
+    fund near-term goals.
+  - HSA: all the deposits from pay count as income. Medical bills paid from
+    the HSA that month are a **need** (they are not in "Spent", so add them
+    here). HSA saved = deposits less those bills, which can be below zero
+    when older HSA savings paid a bill.
   - Employer money (a match, a healthcare fund) is not taken from pay: leave
     it out and mention it as extra on top. Health insurance premiums are a
     cost, not savings: leave them out.
 - **Their figures,** from Month in review:
-  - income = "Came in" + payroll retirement + HSA kept;
-  - needs = the "By Need/Want" needs plus the regular debt payments (the
-    minimums on the Debts section); if a debt has no minimum listed, say that
-    needs are understated;
+  - income = "Came in" + payroll retirement + HSA deposits from pay;
+  - needs = the "By Need/Want" needs + the minimums actually paid ("Minimums
+    paid" on the "Debt payments by debt" line) + medical bills paid from the
+    HSA. A minimum that was due but not paid is not a need paid this month:
+    say it is still owed. If a debt has no minimum set, say needs are
+    understated;
   - wants = the wants;
   - savings and extra debt = "Saved" (cash moved to savings, such as a Roth
-    IRA or a 529 from checking) + payroll retirement + HSA kept + any debt
-    payment beyond the minimums, never less than zero (a month that paid less
-    than the minimums has no extra);
-  - "not marked" spending stays a separate slice; if it is large, say the
-    split is incomplete.
-- **Show:** the three slices against 50 / 30 / 20, plus "left over" and "not
-  marked" as their own slices, so the whole income is accounted for. Name what
-  is in the savings row (for example "retirement $300, HSA kept $150, Roth
-  $200"). If one large payment drives the savings slice (a lump sum to a
-  card), also give the share without it, so a typical month shows.
+    IRA or a 529 from checking) + payroll retirement + HSA saved + "extra
+    beyond the minimums" (worked out debt by debt on that line, so a short
+    payment on one debt never reduces another's extra). A payment "not linked
+    to a debt": ask which debt it was; until then count it as extra and say
+    so;
+  - not marked = spending with no Need/Want (charges still waiting for
+    review). The needs share is incomplete until they are classified: say so
+    when it is more than a few percent. If a waiting charge is plainly one
+    kind (a grocery store, rent), you may say which way it would go, marked
+    as provisional;
+  - left over = income − needs − wants − savings and extra debt − not marked.
+    It is a budget figure, not the change in the checking balance: card
+    purchases and card payments fall on different days.
+- **A large payment from existing savings.** If a debt's extra payment is
+  large (more than the month's left over, or more than $500), ask whether it
+  came from that month's pay or from money already saved (a transfer in from
+  savings or an investment account the same week is a sign). Paid from
+  existing savings, it reduced debt but was not saved from that month's
+  income: show it on its own line ("debt paid from existing savings") and
+  leave it out of the savings share. Either way, also give the savings share
+  without it, so a typical month shows.
+- **One-off income** (a side job, a gift) counts in the month it arrived;
+  name it, because it inflates that month's base. It is not part of the
+  regular rate (Expected Income leaves it out). If no tax was withheld on it,
+  say some may be owed at tax time.
+- **Estimated paychecks:** if the payroll line says some paychecks were
+  estimated from a bank deposit, or a paycheck has no stub yet, call that
+  month's income provisional.
+- **Show:** the three slices against 50 / 30 / 20, plus "not marked" and
+  "left over" as their own slices, so the whole income is accounted for.
+  Name what is in the savings row (for example "retirement $X incl.
+  pension, HSA $Y, Roth $Z"). Then one line each for the regular savings
+  rate and the plan's projection.
 - **Caveats to state:** if a card payment appears under debt payments while
   its purchases are already counted as spending, it is counted twice; say so
   instead of using it.
-- **Source:** 50/30/20 is a popular rule of thumb (from consumer finance
-  writing), not research; call it that.
 - **Context:** households with young children and paid childcare often run
   above 50% on needs; say so if it applies rather than treating it as a
   problem.

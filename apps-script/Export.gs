@@ -164,11 +164,18 @@ function buildSnapshotText_(d) {
     }
     L.push('- Spent: ' + money(spent) + (before.length ? ' (' + monthName(prevKey(key)) + (toDate ? ', a full month' : '') + ': ' + money(net(before)) + ')' : '') + (waiting ? ', including ' + money(waiting) + ' not categorized yet' : '') + '.');
     L.push('- Saved (cash moved to savings): ' + money(sav) + '. Debt payments: ' + money(debt) + '.');
+    // each debt's payments against its minimum (the data review 2026-12-01: a past month counts the payments actually made; the
+    // part paid beyond each debt's own minimum is extra, worked out debt by debt)
+    const dp = debtPaymentsInMonth_(all.filter(t => t.type === 'Debt Payment'), debts);
+    if (dp.rows.length || dp.unlinked) L.push('- Debt payments by debt: ' + dp.rows.map(d => d.name + ' ' + money(d.paid) + ' (minimum ' + (d.min ? money(d.min) : 'not set') + (d.extra ? ', extra ' + money(d.extra) : '') + (d.short ? (toDate ? ', ' + money(d.short) + ' of the minimum not paid yet' : ', ' + money(d.short) + ' of the minimum not paid') : '') + ')').join(' · ')
+      + '. Minimums paid: ' + money(dp.minPaid) + ' · extra beyond the minimums: ' + money(dp.extra) + (dp.minShort ? ' · minimums ' + (toDate ? 'not paid yet' : 'not paid (still owed)') + ': ' + money(dp.minShort) : '') + (dp.unlinked ? ' · not linked to a debt: ' + money(dp.unlinked) : '') + '.');
     // savings taken from pay before take-home (the owner, 2026-12-01: count them in the 50/30/20 split, without counting too much):
     // the Retirement Contribution on each paycheck (pension included) and the HSA deposits, less the medical bills paid from the HSA
     // that month (only what stays in the HSA is saved). Employer money is not taken from pay and is left out.
     const pr = payrollSavingsInMonth_(incRows, accounts, expected, medical.filter(b => b.isDeleted !== true && b.paidFrom === 'HSA card' && isDate(b.paidDate) && mk(b.paidDate) === key), r => r._est);
-    if (pr.retirement || pr.hsaIn) L.push('- Saved from pay before take-home (payroll): retirement ' + money(pr.retirement) + ' · HSA ' + money(pr.hsaKept) + ' kept (deposits ' + money(pr.hsaIn) + (pr.hsaBills ? ' less ' + money(pr.hsaBills) + ' of medical bills paid from it' + (pr.hsaBills > pr.hsaIn ? ', which used ' + money(pr.hsaBills - pr.hsaIn) + ' of the HSA balance' : '') : '') + ')' + (pr.estimated ? '; ' + pr.estimated + ' paycheck(s) estimated from a bank deposit, using the job\'s last pay stub' : '') + '. Employer money is not included. Not in "Came in" or "Saved" above; for the 50/30/20 split add retirement + HSA kept to both income and savings.');
+    if (pr.retirement || pr.hsaIn || pr.hsaBills) L.push('- Saved from pay before take-home (payroll): retirement ' + money(pr.retirement) + ' (the pension contribution included) · HSA deposits from pay ' + money(pr.hsaIn)
+      + '. Medical bills paid from the HSA this month: ' + money(pr.hsaBills) + ' (a need, not in "Spent" above). HSA saved: ' + money(pr.hsaNet) + ' (deposits less those bills' + (pr.hsaNet < 0 ? '; below zero, older HSA savings were used' : '') + ')'
+      + (pr.estimated ? '; ' + pr.estimated + ' paycheck(s) estimated from a bank deposit, using the job\'s last pay stub' : '') + '. Employer money is not included. None of this is in "Came in" or "Saved" above.');
     L.push('- Left over: ' + money(inc - spent - sav - debt) + ' = came in − spent − saved − debt payments.');
     L.push('- By Spending Type: ' + ['Fixed', 'Flexible', 'Planned Irregular', 'Unexpected'].map(stp => stp + ' ' + money(net(sp.filter(t => t.spendingType === stp)))).join(' · ') + ' · no type set ' + money(net(sp.filter(t => !t.spendingType))) + '.');
     // for the national comparisons in the monthly review (the owner, 2026-11-29): groceries against the USDA food plans, and
@@ -265,6 +272,19 @@ function buildSnapshotText_(d) {
   L.push('- Fixed costs: ' + money(fixed) + ' = bills ' + money(bills) + ' (active Recurring Payments, Loans group left out) + debt payments ' + money(debtPay) + ' (planned: the larger of the minimum payments and the Loans bills, plus planned extra) + utilities ' + money(utilFix.amount) + (utilFix.some ? ' (each utility\'s bill due in ' + Utilities.formatDate(utilFix.month, 'America/Detroit', 'MMMM yyyy') + ', the same month last year' + (utilFix.lastYear ? '' : '; a utility with no bill that month counts its 12-month average') + ')' : ' (average gas, electric and water bill ' + utilLabel + '; no bill from the same month last year)') + ' + planned savings ' + money(plannedSavings) + ' (Planned Monthly on Savings & Reserves).');
   L.push('- Flexible spending (average): ' + money(flex.average) + ' — everything not marked Fixed, ' + (flex.provisional ? 'this month so far (no full month of spending yet, so provisional)' : 'averaged over ' + flex.months + ' month(s) with spending among the last ' + FINSUM.FLEX_MONTHS + ' full months') + '.');
   L.push('- Likely left over: ' + money(comingIn - fixed - flex.average) + ' = coming in − fixed (with planned savings) − flexible' + (flex.provisional ? ' (provisional)' : '') + '.');
+  // regular savings in a typical month, for the review's recurring savings rate (the data review 2026-12-01: keep last month's
+  // actuals, the regular rate and the plan's projection apart): payroll retirement and HSA from each job's last pay stub × paychecks
+  // a month, plus the funds' Planned Monthly (already in Fixed costs above)
+  const reg = regularPayrollSavings_(exp, income.filter(r => !r._est), accounts);
+  // planned savings split (data review 2026-12-01): money kept (emergency fund, retirement, education, goals) counts as saving; a sinking
+  // fund is set aside to spend later (gifts, car repairs) and is listed apart; a fund backed by the HSA is left out (payroll covers it)
+  const accType = {}; accounts.forEach(a => { accType[a.id] = a.accountType; });
+  const planned = funds.filter(f => num(f.plannedMonthly) > 0 && accType[f.backingAccount] !== 'HSA');
+  const keep = planned.filter(f => f.fundType !== 'Sinking Fund'), sink = planned.filter(f => f.fundType === 'Sinking Fund');
+  const keepAmt = sum(keep, f => f.plannedMonthly), sinkAmt = sum(sink, f => f.plannedMonthly);
+  L.push('- Regular savings a month (from each job\'s last regular pay stub × paychecks a month, and the funds\' Planned Monthly): retirement from pay ' + money(reg.retirement) + ' (the pension contribution included) · HSA from pay ' + money(reg.hsa) + ' · planned savings ' + money(keepAmt)
+    + (keep.length ? ' (' + keep.map(f => f.name + ' ' + money(f.plannedMonthly)).join(', ') + ')' : '') + (sink.length ? ' · set aside to spend later, not savings: ' + money(sinkAmt) + ' (' + sink.map(f => f.name + ' ' + money(f.plannedMonthly)).join(', ') + ')' : '')
+    + '. Coming in plus the payroll savings: ' + money(comingIn + reg.retirement + reg.hsa) + '.');
   L.push('');
 
   /* Goals, in the owner's priority order */
@@ -639,7 +659,8 @@ function paydaysInMonth_(frequency, lastPayDate, ms) {
  *          Other Deductions, where the employee's HSA deduction sits: the Accounts amount can include employer money, and a bonus or a
  *          paycheck with no deductions adds nothing (data review 2026-12-01).
  *   hsaBills: Amount Paid on the month's Medical Bills rows paid from the HSA (passed in already filtered).
- *   hsaKept: hsaIn less hsaBills, never below 0 (only what stays in the HSA counts as saved).
+ *   hsaNet: hsaIn less hsaBills; below 0 when the bills used older HSA savings (data review 2026-12-01: the bills are a need, so the
+ *           deposits all count as income and only the net counts as saved).
  *   estimated: paychecks among them made from a bank deposit (their deductions are copied from the job's last pay stub).
  */
 function payrollSavingsInMonth_(incRows, accounts, expected, hsaBillRows, isEstimated) {
@@ -659,5 +680,51 @@ function payrollSavingsInMonth_(incRows, accounts, expected, hsaBillRows, isEsti
     if ((ret || h) && isEstimated && isEstimated(r)) estimated++;
   });
   const hsaBills = (hsaBillRows || []).reduce((t, b) => t + num(b.amountPaid), 0);
-  return { retirement: r2(retirement), hsaIn: r2(hsaIn), hsaBills: r2(hsaBills), hsaKept: r2(Math.max(hsaIn - hsaBills, 0)), estimated };
+  return { retirement: r2(retirement), hsaIn: r2(hsaIn), hsaBills: r2(hsaBills), hsaNet: r2(hsaIn - hsaBills), estimated };
+}
+
+/**
+ * A month's Debt Payment transactions against each debt's minimum. Pure. Every debt with a minimum is listed, paid or not.
+ * Returns { rows: [{ name, paid, min, extra, short }], minPaid, extra, minShort, unlinked }: minPaid adds min(paid, minimum) for each
+ * debt, extra adds the part above each debt's own minimum (a debt with no minimum set counts all of it as extra), minShort adds what
+ * fell short of each minimum, unlinked is what was paid with no Debt ID.
+ */
+function debtPaymentsInMonth_(payRows, debts) {
+  const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : 0;
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const byId = {};
+  let unlinked = 0;
+  (payRows || []).forEach(t => { if (t.debtId) byId[t.debtId] = (byId[t.debtId] || 0) + num(t.amount); else unlinked += num(t.amount); });
+  // every debt with a minimum is listed, paid or not (data review 2026-12-01: an unpaid minimum must show as still owed)
+  (debts || []).forEach(d => { if (d.id && num(d.minPayment) > 0 && !(d.id in byId)) byId[d.id] = 0; });
+  const rows = Object.keys(byId).map(id => {
+    const d = (debts || []).filter(x => x.id === id)[0] || {};
+    const paid = r2(byId[id]), min = num(d.minPayment);
+    return { name: String(d.name || id), paid, min, extra: r2(Math.max(paid - min, 0)), short: r2(Math.max(min - paid, 0)) };
+  }).sort((a, b) => b.paid - a.paid || b.min - a.min);
+  return { rows, minPaid: r2(rows.reduce((t, d) => t + Math.min(d.paid, d.min), 0)), extra: r2(rows.reduce((t, d) => t + d.extra, 0)),
+    minShort: r2(rows.reduce((t, d) => t + d.short, 0)), unlinked: r2(unlinked) };
+}
+
+/**
+ * Payroll retirement and HSA in a typical month. Pure. For each active Expected Income job, its last real regular pay stub's Retirement
+ * Contribution, and the HSA deposit per paycheck set on Accounts for that job (never more than the stub's Other Deductions), times the
+ * job's paychecks a month. Returns { retirement, hsa }.
+ */
+function regularPayrollSavings_(jobs, stubRows, accounts) {
+  const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : 0;
+  const norm = (v) => String(v || '').toLowerCase().replace(/\s+/g, '');
+  const per = (f) => ({ Weekly: 52 / 12, Biweekly: 26 / 12, Semimonthly: 2, Monthly: 1 }[String(f || '')] || 0);
+  let retirement = 0, hsa = 0;
+  (jobs || []).forEach(x => {
+    // the latest regular paycheck's stub (a bonus or a stub with no deductions would misstate a typical paycheck)
+    const regular = (r) => (r.incomeType === 'Salary' || r.incomeType === 'Hourly Wages' || !r.incomeType) && (num(r.retirement) + num(r.otherDed) + num(r.fedTax) + num(r.ssMed)) > 0;
+    const stubs = (stubRows || []).filter(r => norm(r.person) === norm(x.person) && norm(r.employer) === norm(x.employer) && r.payDate instanceof Date && regular(r)).sort((a, b) => b.payDate - a.payDate);
+    const s = stubs[0];
+    if (!s) return;
+    const set = (accounts || []).filter(a => a.accountType === 'HSA' && a.payrollSource === x.id).reduce((t, a) => t + num(a.payrollPerPaycheck), 0);
+    retirement += num(s.retirement) * per(x.frequency);
+    hsa += Math.min(set, num(s.otherDed)) * per(x.frequency);
+  });
+  return { retirement: Math.round(retirement * 100) / 100, hsa: Math.round(hsa * 100) / 100 };
 }
