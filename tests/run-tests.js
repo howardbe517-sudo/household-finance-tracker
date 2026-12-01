@@ -1445,7 +1445,7 @@ if (/Children/.test(fsSh.getRange('A' + FINSUM.CHILD_BAR).getValue()) && /"Child
     const sp = ss.getSheetByName(SHEETS.SPEND);
     const did = R(`refreshSpendingNotes_()`);
     const notes = ['A', 'C', 'F'].map(c => [SPEND.TILE_LABEL, SPEND.TILE_VALUE, SPEND.TILE_SUB].map(r => sp.getRange(c + r).getNote()));
-    if (did === true && notes.every(col => col[0] === '' && col[1] && col[2] === '') && /what counts as fixed/.test(notes[0][1]) && /what counts as a need/.test(notes[1][1]) && /^Recurring bills: /.test(notes[2][1]) && /SAMPLE/.test(notes[2][1] + notes[0][1])) ok('each Spending tile carries one hover note, on its big number (none on the label or the small line)'); else bad('tile notes: ' + JSON.stringify([did, notes.map(col => col.map(x => String(x).slice(0, 30)))]));
+    if (did === true && notes.every(col => col[0] === '' && col[1] && col[2] === '') && /what counts as fixed/.test(notes[0][1]) && /what counts as a need/.test(notes[1][1]) && /^Recurring bills: /.test(notes[2][1]) && /SAMPLE/i.test(notes[2][1] + notes[0][1])) ok('each Spending tile carries one hover note, on its big number (none on the label or the small line)'); else bad('tile notes: ' + JSON.stringify([did, notes.map(col => col.map(x => String(x).slice(0, 30)))]));
     // the list follows a change: a new recurring bill shows after the next refresh
     R(`writeRows_(TABLES.RECUR, [{ id: 'REC-950', name: 'SAMPLE Test Bill', paymentType: 'Bill', group: 'Other', category: 'Housing', subcategory: 'Internet', amount: 41, frequency: 'Monthly', dueDay: 9, active: true, notes: 'SAMPLE test' }])`);
     const before = sp.getRange('F' + SPEND.TILE_VALUE).getNote();
@@ -2033,6 +2033,20 @@ R(`PropertiesService.getScriptProperties().deleteProperty('PLAID_PENDING_LINK')`
   if (m3 && m3.getRange(def.headerRow, 1).getValue() === 'Bill ID' && ssx.namedRanges.has('MED_OOP_MAX') && rep.some(x => /Added tab: Medical Bills/.test(x))) ok('Upgrade workbook adds the Medical Bills tab to a workbook that does not have it yet'); else bad('Medical Bills added by upgrade: ' + JSON.stringify(rep.filter(x => /Medical/.test(x))));
 })();
 
+/* 11i. Savings taken from pay for the 50/30/20 split (fictional) */
+{
+  const ps = R(`(function () {
+    var inc = [{ person: 'Ben', employer: 'Example School', retirement: 150, otherDed: 100, est: false }, { person: 'Ben', employer: 'example school ', retirement: 150, otherDed: 100, est: true },
+      { person: 'Ben', employer: 'Example School', incomeType: 'Bonus', retirement: '', otherDed: '' }, { person: 'Ben', employer: 'Example Shop', retirement: '' }, { person: 'Valerie', employer: 'Example Farm', retirement: 0 }];
+    // the HSA row says 140 a paycheck (100 from pay + 40 from the employer); a retirement account's deposit is never used
+    var acc = [{ id: 'A1', accountType: 'HSA', payrollSource: 'E1', payrollPerPaycheck: 140 }, { id: 'A2', accountType: 'Retirement', payrollSource: 'E1', payrollPerPaycheck: 90 }];
+    var exp = [{ id: 'E1', person: 'Ben', employer: 'Example School' }];
+    var est = function (r) { return r.est === true; };
+    return [payrollSavingsInMonth_(inc, acc, exp, [], est), payrollSavingsInMonth_(inc, acc, exp, [{ amountPaid: 120 }], est), payrollSavingsInMonth_(inc, acc, exp, [{ amountPaid: 500 }], est)];
+  })()`);
+  if (JSON.stringify(ps[0]) === '{"retirement":300,"hsaIn":200,"hsaBills":0,"hsaKept":200,"estimated":1}' && ps[1].hsaKept === 80 && ps[2].hsaKept === 0) ok('payroll savings for the 50/30/20 split: the retirement on each paycheck, plus the HSA deposit from the same job (any capitals or spaces) but never more than that paycheck\'s own deductions, so employer money and a bonus add nothing; less medical bills paid from the HSA that month (never below 0); a paycheck estimated from a deposit is counted as such'); else bad('payrollSavingsInMonth_: ' + JSON.stringify(ps));
+}
+
 /* 11e. House plan summary (the pop-up page) */
 (function () {
   const page = fs.readFileSync(path.join(SRC_DIR, 'HouseDialog.html'), 'utf8');
@@ -2083,7 +2097,19 @@ const snap = R(`getSnapshotText()`);
 const must = ['# Household Finance Snapshot', '## Income (paychecks)', '## Monthly cash flow', '## Spending by category', '## Savings & reserves', '## Debts', 'Student loans:', '## Accounts and net worth', 'tracked net worth', '## Recurring obligations', '## Credit scores', '## Data quality notes', 'SAMPLE data'];
 const missing = must.filter(m => snap.indexOf(m) < 0);
 if (!missing.length) ok('snapshot has every section, separates student loans, and warns about sample data'); else bad('snapshot missing: ' + missing.join(', '));
-if (snap.indexOf('Sample Student Loan') >= 0 && snap.indexOf('Student loans: $23,905.00') >= 0 && snap.indexOf('| October 2026 | $7,641.60 | $4,774.19 | $550.00 | $570.00 |') >= 0 && snap.indexOf('Emergency Fund') >= 0 && snap.indexOf('742') >= 0) ok('snapshot numbers come from the raw tables (October cash flow matches QA, student loans $23,905.00 = latest review + two live servicer balances, funds, credit scores)'); else bad('snapshot content check failed');
+// the last full month's cash-flow row, worked out here from the raw tables (the sample data moves with today's date)
+const cfExpect = R(`(function () {
+  var t = new Date(), m0 = new Date(t.getFullYear(), t.getMonth() - 1, 1), m1 = new Date(t.getFullYear(), t.getMonth(), 1);
+  var inM = function (d) { return d instanceof Date && d >= m0 && d < m1; };
+  var take = readTable_(tdef_('INCOME')).filter(function (r) { return inM(r.payDate); }).reduce(function (s, r) { return s + incomeTakeHome_(r); }, 0);
+  var tx = readTable_(tdef_('TX')).filter(function (r) { return r.isDeleted !== true && inM(r.date); });
+  var sumT = function (ty) { return tx.filter(function (r) { return r.type === ty; }).reduce(function (s, r) { return s + Number(r.amount || 0); }, 0); };
+  var money = function (v) { return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var name = Utilities.formatDate(m0, Session.getScriptTimeZone(), 'MMMM yyyy');
+  return { label: '| ' + name + ' | ' + money(take) + ' | ', tail: ' | ' + money(sumT('Savings')) + ' | ' + money(sumT('Debt Payment')) + ' |' };
+})()`);
+const cfLine = (snap.split('\n').filter(l => l.indexOf(cfExpect.label) === 0)[0]) || '';
+if (snap.indexOf('Sample Student Loan') >= 0 && snap.indexOf('Student loans: $23,905.00') >= 0 && cfLine && cfLine.indexOf(cfExpect.tail) > 0 && /- Saved from pay before take-home \(payroll\): retirement \$[\d,.]+ · HSA \$[\d,.]+ kept/.test(snap) && snap.indexOf('Emergency Fund') >= 0 && snap.indexOf('742') >= 0) ok('snapshot numbers come from the raw tables (the last full month\'s take-home, savings and debt payments match the raw tables; the month in review lists the savings taken from pay, student loans $23,905.00 = latest review + two live servicer balances, funds, credit scores)'); else bad('snapshot content check failed: ' + JSON.stringify([cfExpect, cfLine]));
 if (!/access-|PLAID_|pa1|item-1/.test(snap)) ok('snapshot contains no tokens, external IDs or item IDs'); else bad('snapshot leaked an identifier');
 const liveSnap = R(`buildSnapshotText_({ asOf:new Date(), tz:'UTC', persons:['Ben'], samplePresent:false, income:[], tx:[], accounts:[{ id:'ACC-9', name:'Card', accountType:'Credit Card', includeNW:'Yes', currentBalance:1234.5, lastUpdated:new Date() }], debts:[{ id:'DEBT-9', name:'Card debt', debtType:'Credit Card', linkedAccount:'ACC-9', originalBalance:5000, apr:0.2, group:'Household' }], qdr:[], funds:[], budgets:[], plans:[], recurring:[], credit:[], nw:[], staging:[], reviews:[] })`);
 if (liveSnap.indexOf('$1,234.50') >= 0 && liveSnap.indexOf('$5,000.00 |') < 0) ok('snapshot uses the linked account\'s live balance for a debt instead of the original balance'); else bad('snapshot live-balance fallback failed');

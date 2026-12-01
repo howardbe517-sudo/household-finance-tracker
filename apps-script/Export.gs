@@ -48,6 +48,7 @@ function collectSnapshotData_() {
     plans: readTable_(tdef_('PLAN')),
     expected: readTable_(tdef_('EXPECT')),
     recurring: readTable_(tdef_('RECUR')),
+    medical: ss_().getSheetByName(SHEETS.MEDICAL) ? readTable_(tdef_('MEDBILLS')) : [],
     credit: readTable_(tdef_('CREDIT')),
     nw: readTable_(tdef_('NW')),
     staging: readTable_(tdef_('STAGING')),
@@ -88,7 +89,7 @@ function buildSnapshotText_(d) {
 
   const persons = arr(d.persons);
   const income = arr(d.income), tx = arr(d.tx), accounts = arr(d.accounts), debts = arr(d.debts), qdr = arr(d.qdr);
-  const funds = arr(d.funds), budgets = arr(d.budgets), plans = arr(d.plans), expected = arr(d.expected), recurring = arr(d.recurring);
+  const funds = arr(d.funds), budgets = arr(d.budgets), plans = arr(d.plans), expected = arr(d.expected), recurring = arr(d.recurring), medical = arr(d.medical);
   const credit = arr(d.credit), nw = arr(d.nw), staging = arr(d.staging), reviews = arr(d.reviews);
   const util = arr(d.util), groc = arr(d.groc), grocNames = arr(d.grocNames);
   const today = d.asOf;
@@ -163,6 +164,11 @@ function buildSnapshotText_(d) {
     }
     L.push('- Spent: ' + money(spent) + (before.length ? ' (' + monthName(prevKey(key)) + (toDate ? ', a full month' : '') + ': ' + money(net(before)) + ')' : '') + (waiting ? ', including ' + money(waiting) + ' not categorized yet' : '') + '.');
     L.push('- Saved (cash moved to savings): ' + money(sav) + '. Debt payments: ' + money(debt) + '.');
+    // savings taken from pay before take-home (the owner, 2026-12-01: count them in the 50/30/20 split, without counting too much):
+    // the Retirement Contribution on each paycheck (pension included) and the HSA deposits, less the medical bills paid from the HSA
+    // that month (only what stays in the HSA is saved). Employer money is not taken from pay and is left out.
+    const pr = payrollSavingsInMonth_(incRows, accounts, expected, medical.filter(b => b.isDeleted !== true && b.paidFrom === 'HSA card' && isDate(b.paidDate) && mk(b.paidDate) === key), r => r._est);
+    if (pr.retirement || pr.hsaIn) L.push('- Saved from pay before take-home (payroll): retirement ' + money(pr.retirement) + ' · HSA ' + money(pr.hsaKept) + ' kept (deposits ' + money(pr.hsaIn) + (pr.hsaBills ? ' less ' + money(pr.hsaBills) + ' of medical bills paid from it' + (pr.hsaBills > pr.hsaIn ? ', which used ' + money(pr.hsaBills - pr.hsaIn) + ' of the HSA balance' : '') : '') + ')' + (pr.estimated ? '; ' + pr.estimated + ' paycheck(s) estimated from a bank deposit, using the job\'s last pay stub' : '') + '. Employer money is not included. Not in "Came in" or "Saved" above; for the 50/30/20 split add retirement + HSA kept to both income and savings.');
     L.push('- Left over: ' + money(inc - spent - sav - debt) + ' = came in − spent − saved − debt payments.');
     L.push('- By Spending Type: ' + ['Fixed', 'Flexible', 'Planned Irregular', 'Unexpected'].map(stp => stp + ' ' + money(net(sp.filter(t => t.spendingType === stp)))).join(' · ') + ' · no type set ' + money(net(sp.filter(t => !t.spendingType))) + '.');
     // for the national comparisons in the monthly review (the owner, 2026-11-29): groceries against the USDA food plans, and
@@ -622,4 +628,36 @@ function paydaysInMonth_(frequency, lastPayDate, ms) {
   const a = new Date(lastPayDate.getFullYear(), lastPayDate.getMonth(), lastPayDate.getDate());
   // whole days first: across a clock change a 28-day gap is 27.96 days of milliseconds
   return Math.floor(Math.round((end - a) / day) / cycle) + Math.floor(Math.round((a - start) / day) / cycle) + 1;
+}
+
+/**
+ * Savings taken from pay before take-home in one month's paychecks (Income rows). Pure.
+ *   retirement: the Retirement Contribution on each paycheck (a pension contribution included; never employer money, which is not a
+ *               deduction from pay).
+ *   hsaIn: for each HSA account on Accounts with a Payroll Deposit From (an Expected Income row) and an amount per paycheck, that amount
+ *          for every paycheck from the same person and employer (compared ignoring case and spaces), but never more than the paycheck's
+ *          Other Deductions, where the employee's HSA deduction sits: the Accounts amount can include employer money, and a bonus or a
+ *          paycheck with no deductions adds nothing (data review 2026-12-01).
+ *   hsaBills: Amount Paid on the month's Medical Bills rows paid from the HSA (passed in already filtered).
+ *   hsaKept: hsaIn less hsaBills, never below 0 (only what stays in the HSA counts as saved).
+ *   estimated: paychecks among them made from a bank deposit (their deductions are copied from the job's last pay stub).
+ */
+function payrollSavingsInMonth_(incRows, accounts, expected, hsaBillRows, isEstimated) {
+  const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : 0;
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const norm = (v) => String(v || '').toLowerCase().replace(/\s+/g, '');
+  const hsaSources = (accounts || []).filter(a => a.accountType === 'HSA' && a.payrollSource && num(a.payrollPerPaycheck) > 0).map(a => {
+    const src = (expected || []).filter(x => x.id === a.payrollSource)[0];
+    return src ? { person: norm(src.person), employer: norm(src.employer), amount: num(a.payrollPerPaycheck) } : null;
+  }).filter(Boolean);
+  let retirement = 0, hsaIn = 0, estimated = 0;
+  (incRows || []).forEach(r => {
+    const ret = num(r.retirement);
+    const set = hsaSources.filter(x => x.person === norm(r.person) && x.employer === norm(r.employer)).reduce((t, x) => t + x.amount, 0);
+    const h = Math.min(set, num(r.otherDed));
+    retirement += ret; hsaIn += h;
+    if ((ret || h) && isEstimated && isEstimated(r)) estimated++;
+  });
+  const hsaBills = (hsaBillRows || []).reduce((t, b) => t + num(b.amountPaid), 0);
+  return { retirement: r2(retirement), hsaIn: r2(hsaIn), hsaBills: r2(hsaBills), hsaKept: r2(Math.max(hsaIn - hsaBills, 0)), estimated };
 }

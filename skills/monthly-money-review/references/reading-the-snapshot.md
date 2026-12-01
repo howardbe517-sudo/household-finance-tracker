@@ -9,7 +9,7 @@ This file explains the parts that are most often misread.
 | Section | What it holds | Used for |
 |---|---|---|
 | How to read this | The tracker's definitions for this export | Everything |
-| Month in review | The last full month in detail: came in, spent, saved, debt payments, left over, by spending type, groceries, needs and wants, the flexible target, fees, a category table against the month before, the largest purchases | Slides 1 to 5: the heart of the deck |
+| Month in review | The last full month in detail: came in, spent, saved, debt payments, saved from pay before take-home (retirement, and the HSA deposits kept after medical bills paid from it), left over, by spending type, groceries, needs and wants, the flexible target, fees, a category table against the month before, the largest purchases | Slides 1 to 5: the heart of the deck |
 | Groceries, typical month | Average groceries (and the alcohol in them) over the same full months as the typical month | Slide 5, the grocery comparison beside the single month |
 | Same month last year | The review month against the same month a year earlier (take-home, groceries, a category table), once a year of records exists; until then a line saying when it starts | Slide 5, and slide 2 when a category changed a lot |
 | This month so far | The same detail for the month in progress (partial) | Only when there is no full month yet; otherwise for questions about the current month |
