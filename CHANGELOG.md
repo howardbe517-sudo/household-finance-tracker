@@ -1,5 +1,42 @@
 # CHANGELOG
 
+## 2026-12-01 — Monthly review: actual payments, HSA as a need, three savings figures
+- Why: an outside review of the 50/30/20 method; the owner asked Claude to
+  adopt what makes sense. Three things fell short: the past month mixed
+  minimums owed with payments made; the HSA method hid medical spending; and
+  a one-time lump sum read as a savings rate.
+- `Export.gs` (AI snapshot):
+  - Month in review lists the debt payments debt by debt against each debt's
+    minimum: minimums paid, and the extra beyond each debt's own minimum
+    (`debtPaymentsInMonth_`).
+  - The payroll line gives the HSA deposits from pay, the medical bills
+    paid from the HSA (a need), and the HSA saved, which can be negative.
+  - Typical month gets "Regular savings a month": payroll retirement and HSA
+    from the last stubs × paychecks a month, plus planned savings
+    (`regularPayrollSavings_`).
+- `skills/monthly-money-review/`: the 50/30/20 method now
+  - uses minimums actually paid and counts extra debt by debt;
+  - treats HSA-paid bills as needs;
+  - keeps three figures apart: last month, the regular savings rate, and the
+    plan's projection;
+  - puts a large debt payment from existing savings on its own line;
+  - names one-off income, flags provisional paychecks, labels the pension,
+    and says "left over" is a budget figure;
+  - USDA notes: the plans are reference budgets, and age bands are quoted as
+    printed.
+- Sheet: two November minimum payments, made from an account the tracker
+  doesn't see, were recorded by hand.
+- Not adopted for now:
+  - an explicit HSA column on paychecks (the HSA is plain on the stub's Other
+    Deductions; revisit if that line ever holds more);
+  - matching loan bills to debts one by one (each current loan bill matches a
+    debt).
+- `BUILD_VERSION` 1.49.2. Files changed in `apps-script/`: `Export.gs`,
+  `Config.gs`. No upgrade needed. The owner replaces the skill file.
+  Handoff: `handoffs/2026-12-01-review-actuals.json`.
+- Tested: Node mock.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-12-01 — Monthly review: savings taken from pay count in 50/30/20
 - Why (the owner): retirement and HSA money come out of the paycheck before
   take-home, so the 50/30/20 split left them out. He wanted them counted,

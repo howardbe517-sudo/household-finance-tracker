@@ -1,5 +1,10 @@
 # STATUS
 
+2026-12-01 (build 1.49.2): the monthly review reports last month's actual
+payments (debt by debt), treats HSA-paid medical bills as needs, and keeps
+last month, the regular savings rate and the projection apart. Still waiting
+for the owner's 1.49.0 upgrade (the Medical Bills tab).
+
 2026-12-01 (build 1.49.1): the monthly review's 50/30/20 split counts the
 savings taken from pay (retirement, and the HSA money kept after medical
 bills) on both the income and the savings side. Still waiting for the owner's

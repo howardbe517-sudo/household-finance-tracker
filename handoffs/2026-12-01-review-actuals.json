@@ -1,0 +1,20 @@
+{
+  "title": "Review: Actual Savings",
+  "key": "household-finance-tracker-2026-12-01-review-actuals",
+  "subtitle": "The monthly review now separates what you actually saved last month from your regular savings and from the plan's projection.",
+  "intro": [
+    "The code reaches your Sheet on its own; nothing to run in the Sheet. The monthly review's instructions changed, so the skill file in Claude needs replacing again.",
+    "**What changes:** last month is reported as it happened: debt payments debt by debt, counting only what was actually paid. A large payment made from money you already had gets its own line instead of counting as savings. Medical bills paid from the HSA show up as a need instead of disappearing.",
+    "**Three savings figures, kept apart:** what you saved last month, your regular savings rate (paychecks plus planned savings), and the house and money plan's projection.",
+    "**What does not change:** your data and every tab."
+  ],
+  "sections": [
+    {
+      "heading": "Replace the skill file",
+      "steps": [
+        { "text": "Save the new **monthly-money-review.skill** file Claude sent in this chat." },
+        { "text": "In Claude, open **Settings → Capabilities → Skills**, remove the old **monthly-money-review** skill and upload the new file.", "done": "The skill list shows **monthly-money-review** once." }
+      ]
+    }
+  ]
+}
