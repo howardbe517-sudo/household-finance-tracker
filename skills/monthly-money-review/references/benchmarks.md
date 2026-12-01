@@ -108,22 +108,44 @@ because they change (the USDA food costs every month).
 
 ## 3. The 50/30/20 rule of thumb
 
-- **No lookup needed.** A common guideline: about 50% of take-home on needs,
-  30% on wants, 20% on savings and paying down debt beyond the minimums.
-- **Their figures,** from Month in review: take-home = "Came in"; needs = the
-  "By Need/Want" needs plus the regular debt payments (the minimums on the
-  Debts section); wants = the wants; savings and extra debt = "Saved" plus any
-  debt payment beyond the minimums, never less than zero (a month that paid
-  less than the minimums has no extra). If a debt has no minimum listed, say
-  that needs are understated. "Not marked" spending stays a separate slice;
-  if it is large, say the split is incomplete.
+- **No lookup needed.** A common guideline: about 50% of income after taxes
+  on needs, 30% on wants, 20% on savings and paying down debt beyond the
+  minimums.
+- **Savings taken from pay count, once (the household's choice).** Retirement
+  contributions and HSA deposits come out of the paycheck before take-home.
+  Add them to BOTH income and savings, so they are neither left out nor
+  counted as saved from money that never arrived. Use the Month in review line
+  "Saved from pay before take-home (payroll)":
+  - retirement: the Retirement Contribution on the pay stubs, a required
+    pension contribution included;
+  - HSA: only what was kept, the deposits from pay less the medical bills paid
+    from the HSA that month (never below zero). The line says when the bills
+    were more than the deposits and drew down the HSA balance. Bills paid from the HSA are not
+    monthly spending, so the money that went straight back out is not
+    counted as saved either.
+  - Employer money (a match, a healthcare fund) is not taken from pay: leave
+    it out and mention it as extra on top. Health insurance premiums are a
+    cost, not savings: leave them out.
+- **Their figures,** from Month in review:
+  - income = "Came in" + payroll retirement + HSA kept;
+  - needs = the "By Need/Want" needs plus the regular debt payments (the
+    minimums on the Debts section); if a debt has no minimum listed, say that
+    needs are understated;
+  - wants = the wants;
+  - savings and extra debt = "Saved" (cash moved to savings, such as a Roth
+    IRA or a 529 from checking) + payroll retirement + HSA kept + any debt
+    payment beyond the minimums, never less than zero (a month that paid less
+    than the minimums has no extra);
+  - "not marked" spending stays a separate slice; if it is large, say the
+    split is incomplete.
 - **Show:** the three slices against 50 / 30 / 20, plus "left over" and "not
-  marked" as their own slices, so the whole take-home is accounted for.
-- **Caveats to state:** payroll retirement contributions and health premiums
-  come out before take-home, so savings and needs both read low against the
-  rule. If a card payment appears under debt payments while its purchases
-  are already counted as spending, it is counted twice; say so instead of
-  using it.
+  marked" as their own slices, so the whole income is accounted for. Name what
+  is in the savings row (for example "retirement $300, HSA kept $150, Roth
+  $200"). If one large payment drives the savings slice (a lump sum to a
+  card), also give the share without it, so a typical month shows.
+- **Caveats to state:** if a card payment appears under debt payments while
+  its purchases are already counted as spending, it is counted twice; say so
+  instead of using it.
 - **Source:** 50/30/20 is a popular rule of thumb (from consumer finance
   writing), not research; call it that.
 - **Context:** households with young children and paid childcare often run

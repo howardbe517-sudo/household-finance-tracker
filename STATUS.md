@@ -1,5 +1,10 @@
 # STATUS
 
+2026-12-01 (build 1.49.1): the monthly review's 50/30/20 split counts the
+savings taken from pay (retirement, and the HSA money kept after medical
+bills) on both the income and the savings side. Still waiting for the owner's
+1.49.0 upgrade (the Medical Bills tab).
+
 2026-11-30 (build 1.49.0, schema 3.30): a Medical Bills tab (bills,
 deductible, out-of-pocket, owed against the HSA; HSA-paid bills are not
 spending). The HSA balance was updated by hand today. Waiting for the

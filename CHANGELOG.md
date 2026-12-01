@@ -1,5 +1,32 @@
 # CHANGELOG
 
+## 2026-12-01 — Monthly review: savings taken from pay count in 50/30/20
+- Why (the owner): retirement and HSA money come out of the paycheck before
+  take-home, so the 50/30/20 split left them out. He wanted them counted,
+  without counting too much.
+- `Export.gs`: each Month in review in the AI snapshot now has a line
+  "Saved from pay before take-home (payroll)" (`payrollSavingsInMonth_`).
+  - Retirement: the Retirement Contribution on each paycheck, a pension
+    contribution included.
+  - HSA: the deposits from pay, never more than that paycheck's own
+    deductions (so employer money and bonuses add nothing), less the medical
+    bills paid from the HSA that month (Medical Bills tab), never below zero.
+  - It also says how many paychecks were estimated from a bank deposit.
+- `skills/monthly-money-review/`: the 50/30/20 split adds payroll retirement
+  and the HSA money kept to both income and savings. Employer money and
+  insurance premiums stay out.
+- Tests: two tests that assumed November now follow today's date (the
+  sample data moves with it); a new test for the payroll savings.
+- `BUILD_VERSION` 1.49.1. Files changed in `apps-script/`: `Export.gs`,
+  `Config.gs`. No upgrade needed. The owner saves the new skill file.
+  Handoff: `handoffs/2026-12-01-review-payroll-savings.json`.
+- Data review: one must-fix (an HSA amount set on Accounts can include
+  employer money), now capped at the paycheck's own deductions. Should-fix
+  items applied: matching that ignores capitals and spaces, bonuses left out,
+  and estimated paychecks flagged.
+- Tested: Node mock.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-11-30 — Medical Bills tab
 - Why (the owner): a place for hospital and doctor bills, the deductible
   and the HSA.

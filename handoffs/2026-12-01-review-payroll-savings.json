@@ -1,0 +1,21 @@
+{
+  "title": "Review: Savings From Pay",
+  "key": "household-finance-tracker-2026-12-01-review-payroll-savings",
+  "subtitle": "The monthly review's 50/30/20 check now counts the retirement and HSA money taken from your paychecks, once.",
+  "intro": [
+    "The code reaches your Sheet on its own; nothing to run in the Sheet. The monthly review's instructions changed, so the skill file in Claude needs replacing.",
+    "**What changes:** the snapshot you copy for the review now lists the money saved from each month's paychecks before take-home: retirement (the pension, 401(k) and 457 lines on the pay stub) and the HSA. The review adds that money to both your income and your savings, so the 50/30/20 split shows what you really save.",
+    "**No double counting:** the HSA counts only what stays in it (the month's deposits less medical bills paid from it), and money your employer adds is left out.",
+    "**What does not change:** your data and every tab."
+  ],
+  "sections": [
+    {
+      "heading": "Replace the skill file",
+      "steps": [
+        { "text": "Save the new **monthly-money-review.skill** file Claude sent in this chat." },
+        { "text": "In Claude, open **Settings → Capabilities → Skills**, remove the old **monthly-money-review** skill and upload the new file.", "done": "The skill list shows **monthly-money-review** once." },
+        { "text": "Next time you run the monthly review, look at the 50/30/20 slide.", "done": "The savings row names the retirement and HSA money, and the income includes them." }
+      ]
+    }
+  ]
+}
