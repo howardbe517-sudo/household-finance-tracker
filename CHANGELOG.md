@@ -13,6 +13,13 @@
   - Last Synced records how far it has counted. Last Updated is left alone,
     so the six-month balance reminder still counts from the last check.
   - Typing a balance restarts the count.
+  - Rows are counted by when they were recorded, so a row entered late, or a
+    second row on the same day, is counted once.
+  - Accounts a paycheck pays into are left to the payroll step, and an
+    account never typed gets nothing.
+  - Data review: three must-fix items (a payroll account counted twice,
+    funds on one account overwriting each other, rows entered late missed)
+    and one should-fix item, all fixed.
 - `BUILD_VERSION` 1.50.0. Files changed in `apps-script/`: `IncomeDeposits.gs`,
   `Plaid.gs`, `Upgrade.gs`, `Config.gs`. No upgrade needed; the nightly sync
   runs it.

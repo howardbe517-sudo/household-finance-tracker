@@ -2062,19 +2062,26 @@ R(`PropertiesService.getScriptProperties().deleteProperty('PLAID_PENDING_LINK')`
 /* 11k. Savings recorded to a fund whose account is typed by hand (fictional) */
 {
   const fp = R(`(function () {
-    var acc = { lastUpdated: new Date(2026, 11, 1), lastSynced: '' };
-    var tx = [{ fundId: 'F1', type: 'Savings', amount: 100, date: new Date(2026, 11, 2) }, { fundId: 'F1', type: 'Savings', amount: 100, date: new Date(2026, 10, 2) },
-      { fundId: 'F1', type: 'Savings', amount: 100, date: new Date(2027, 0, 2), isDeleted: true }, { fundId: 'F2', type: 'Savings', amount: 50, date: new Date(2026, 11, 5) },
-      { fundId: 'F1', type: 'Expense', amount: 30, date: new Date(2026, 11, 20) }, { fundId: 'F1', type: 'Savings', amount: 100, date: new Date(2027, 0, 2) }];
-    var a = fundContributionPlan_(acc, 'F1', tx, new Date(2026, 11, 31));
-    var b = fundContributionPlan_({ lastUpdated: new Date(2026, 11, 1), lastSynced: new Date(2026, 11, 20) }, 'F1', tx, new Date(2027, 0, 31));
-    var c = fundContributionPlan_({ lastUpdated: new Date(2027, 0, 5), lastSynced: new Date(2026, 11, 20) }, 'F1', tx, new Date(2027, 0, 31));
-    var f = function (d) { return d ? d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() : d; };
-    return [a.add, a.count, f(a.through), b.add, b.count, c.count];
+    var D = function (y, m, d, h) { return new Date(y, m, d, h || 0); };
+    var tx = [{ fundId: 'F1', type: 'Savings', amount: 100, date: D(2026, 11, 2), createdAt: D(2026, 11, 3, 5) },
+      { fundId: 'F1', type: 'Savings', amount: 100, date: D(2026, 10, 2), createdAt: D(2026, 10, 3, 5) },
+      { fundId: 'F1', type: 'Savings', amount: 100, date: D(2026, 11, 9), createdAt: D(2026, 11, 10, 5), isDeleted: true },
+      { fundId: 'F2', type: 'Savings', amount: 50, date: D(2026, 11, 5), createdAt: D(2026, 11, 6, 5) },
+      { fundId: 'F1', type: 'Expense', amount: 30, date: D(2026, 11, 20), createdAt: D(2026, 11, 21, 5) }];
+    // first count, on Dec 22: the Dec 2 savings and the Dec 20 withdrawal (November's was before the balance was typed on Dec 1)
+    var a = fundContributionPlan_({ lastUpdated: D(2026, 11, 1), lastSynced: '' }, 'F1', tx, D(2026, 11, 22, 6));
+    // a row entered late, dated Dec 2 (same day as one already counted) but recorded Dec 28, is counted on the next run, once
+    tx.push({ fundId: 'F1', type: 'Savings', amount: 25, date: D(2026, 11, 2), createdAt: D(2026, 11, 28, 9) });
+    var b = fundContributionPlan_({ lastUpdated: D(2026, 11, 1), lastSynced: D(2026, 11, 22, 6) }, 'F1', tx, D(2026, 11, 29, 6));
+    var b2 = fundContributionPlan_({ lastUpdated: D(2026, 11, 1), lastSynced: D(2026, 11, 29, 6) }, 'F1', tx, D(2026, 11, 30, 6));
+    // a balance typed on Dec 28 starts over: only rows dated after it count
+    var c = fundContributionPlan_({ lastUpdated: D(2026, 11, 28), lastSynced: D(2026, 11, 22, 6) }, 'F1', tx, D(2026, 11, 30, 6));
+    var none = fundContributionPlan_({ lastUpdated: '', lastSynced: '' }, 'F1', tx, D(2026, 11, 30, 6));
+    return [a.add, a.count, b.add, b.count, b2.count, c.count, none.count];
   })()`);
   let threwFC = '';
   try { R(`creditFundContributions_()`); } catch (e) { threwFC = String(e.message || e); }
-  if (JSON.stringify(fp) === '[70,2,"2026-12-20",100,1,0]' && !threwFC) ok('typed-balance accounts: savings recorded to the fund after the balance was last typed (or last counted) are added, withdrawals taken away, deleted rows and later dates left out; typing a new balance starts the count again'); else bad('fundContributionPlan_: ' + JSON.stringify([fp, threwFC]));
+  if (JSON.stringify(fp) === '[70,2,25,1,0,0,0]' && !threwFC) ok('typed-balance accounts: savings recorded to the fund after the balance was typed are added and withdrawals taken away, counted by when each row was recorded (a row entered late or a second row on the same day is counted once); deleted rows and dates before the typed balance are left out; an account never typed gets nothing'); else bad('fundContributionPlan_: ' + JSON.stringify([fp, threwFC]));
 }
 
 /* 11e. House plan summary (the pop-up page) */
