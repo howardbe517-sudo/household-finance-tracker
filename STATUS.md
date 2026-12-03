@@ -1,5 +1,8 @@
 # STATUS
 
+2026-12-03 (build 1.50.1): the AI snapshot shows how each fund is paid in
+(amount, how often, day, account), learnt from its transfers.
+
 2026-12-03 (build 1.50.0): accounts typed by hand that back a fund (the 529)
 now grow with the savings recorded to the fund between balance checks.
 

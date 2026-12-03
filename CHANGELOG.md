@@ -1,5 +1,35 @@
 # CHANGELOG
 
+## 2026-12-03 — The snapshot shows how each fund is paid in
+- Why (the owner): the monthly-review AI saw the Roth IRA only as a monthly
+  figure and could not tell it goes in as a set amount every week.
+- `Export.gs`: the snapshot's Savings & reserves table has a new column,
+  "How it goes in". It gives the usual amount, how often, the weekday or day
+  of the month, and the account, for example "$X every week (Mondays) from
+  checking". It is learnt from each fund's Savings transactions by the same
+  rules the bills calendar uses (`fundSchedule_`, `fundScheduleText_`, pure).
+  Transfers that have stopped say "none since". A fund with only payroll money
+  shows "—".
+- Each schedule also shows its monthly figure beside Planned Monthly
+  ("matches" or what the plan says). It notes a newest transfer that differs
+  from the usual, an uncertain usual amount, and a schedule guessed from a
+  single transfer.
+- A line under the table tells the review AI that the column describes the
+  transfers and is never added to costs or savings. It also explains that
+  Fixed costs count Planned Monthly once, and leave out HSA-backed funds and
+  funds with no plan.
+- Data review: one must-fix item (the note under the table could mislead)
+  and four should-fix items (a single transfer read as "irregular", a
+  differing newest transfer hidden, two large deposits taken as the usual,
+  Transfer rows left out), all fixed. Second review: no must-fix items; two
+  wording fixes to the note (where to report a mismatch, and that Transfer rows
+  are read, unlike the calendar).
+- The skill's `reading-the-snapshot.md` mentions the column.
+- `BUILD_VERSION` 1.50.1. Files changed in `apps-script/`: `Export.gs`,
+  `Config.gs`. Nothing to run in the Sheet. No totals change.
+- Tested: Node mock (test 11j2).
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-12-03 — Typed-balance accounts grow with what is put in
 - Why (the owner): an account the bank feed cannot reach is checked only
   every few months. Its balance should show what has been put in until the

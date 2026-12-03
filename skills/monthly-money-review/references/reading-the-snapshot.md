@@ -22,7 +22,7 @@ This file explains the parts that are most often misread.
 | This month's plan | The current month's flexible target and budgets | Questions about the month in progress |
 | Groceries, Utilities | Detail for those two areas | Slide 4 when notable |
 | Recurring obligations | Every regular bill and subscription | Slides 3, 4 |
-| Savings & reserves | Funds with targets and progress | Slide 8 |
+| Savings & reserves | Funds with targets and progress, and how each is paid in ("How it goes in": the usual amount, how often, the day and the account, learnt from its transfers) | Slide 8; the regular savings rate (a weekly transfer is the Planned Monthly; never add the two) |
 | Debts | Each debt: balance, rate, minimum, estimated interest | Slide 6 |
 | Accounts and net worth | Balances, what is and is not counted | Slide 8 |
 | Credit scores | Latest entered per person | Mention if changed |
