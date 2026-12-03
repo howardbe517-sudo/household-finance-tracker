@@ -2059,6 +2059,29 @@ R(`PropertiesService.getScriptProperties().deleteProperty('PLAID_PENDING_LINK')`
   if (Math.abs(rp.retirement - 260) < 0.01 && Math.abs(rp.hsa - 173.33) < 0.01) ok('regular payroll savings: the latest regular stub\'s retirement and HSA (capped at its own deductions) times the job\'s paychecks a month; a later bonus stub is passed over; a job with no stub adds nothing'); else bad('regularPayrollSavings_: ' + JSON.stringify(rp));
 }
 
+/* 11j2. How each fund is paid in, for the snapshot (fictional) */
+{
+  const fs2 = R(`(function () {
+    var D = function (y, m, d) { return new Date(y, m, d); }, today = D(2026, 11, 3);
+    var acc = { A1: { id: 'A1', name: 'Example Checking ····1234' } };
+    // weekly on Mondays (Nov 2 2026 is a Monday), one extra deposit that is not the schedule
+    var weekly = [2, 9, 16, 23, 30].map(function (d) { return { date: D(2026, 10, d), amount: 50, accountId: 'A1' }; }).concat([{ date: D(2026, 10, 20), amount: 500, accountId: 'A1' }]);
+    var w = fundSchedule_(weekly, 216.67, today);
+    var monthlyOne = fundSchedule_([{ date: D(2026, 11, 2), amount: 100, accountId: 'A1' }], 100, today);
+    var stopped = fundSchedule_([{ date: D(2026, 8, 1), amount: 75, accountId: 'A1' }, { date: D(2026, 8, 15), amount: 75, accountId: 'A1' }], 150, today);
+    var odd = fundSchedule_([{ date: D(2026, 5, 1), amount: 40 }, { date: D(2026, 8, 1), amount: 40 }], 40, today);
+    return { w: w, wt: fundScheduleText_(w, acc), m: fundScheduleText_(monthlyOne, acc), s: stopped, st: fundScheduleText_(stopped, acc),
+      o: fundScheduleText_(odd, acc), none: fundScheduleText_(fundSchedule_([], 100, today), acc, 100), dash: fundScheduleText_(null, acc, '') };
+  })()`);
+  if (fs2.w.step === 7 && fs2.w.day === 1 && fs2.w.amount === 50 && fs2.w.count === 5 && !fs2.w.stopped
+    && fs2.wt === '$50.00 every week (Mondays) from Example Checking · last 2026-11-30 · learnt from 5 transfers'
+    && fs2.m === '$100.00 every month (around the 2nd) from Example Checking · last 2026-12-02 · learnt from 1 transfer'
+    && fs2.s.step === 14 && fs2.s.stopped && /every two weeks \(Tuesdays\).*last 2026-09-15, none since/.test(fs2.st)
+    && /^\$40\.00 at irregular times · last 2026-09-01/.test(fs2.o) && fs2.none === 'no transfers recorded yet' && fs2.dash === '—')
+    ok('how each fund is paid in: the usual amount (an extra deposit is not the schedule), weekly / every two weeks / monthly from the gaps (or from Planned Monthly with one transfer), the usual weekday or day of the month, the account without its last digits, and transfers that have stopped');
+  else bad('fundSchedule_: ' + JSON.stringify(fs2));
+}
+
 /* 11k. Savings recorded to a fund whose account is typed by hand (fictional) */
 {
   const fp = R(`(function () {
@@ -2206,7 +2229,7 @@ if (/### Pensions/.test(pensionSnap) && /Sample Pension \(Sample Retirement Syst
     accounts:[{ id:'ACC-6', name:'Sample HSA', accountType:'HSA', includeNW:'Yes', currentBalance:'' }, { id:'ACC-7', name:'Sample Card', accountType:'Credit Card', includeNW:'Yes', currentBalance:400, lastUpdated:'' }],
     funds:[{ id:'FUND-001', name:'Sample HSA fund', fundType:'Other', backingAccount:'ACC-6', target:500 }],
     debts:[{ id:'DEBT-1', name:'Sample Card debt', debtType:'Credit Card', linkedAccount:'ACC-7', originalBalance:900, apr:0.2, group:'Household' }] })`);
-  if (/\| Sample HSA fund \| Other \| balance of Sample HSA \| \$500\.00 \| not entered \| — \| — \| — \|  \|/.test(ns) && /\| Sample Card debt \|[^\n]*\| \$400\.00 \| linked account \|/.test(ns) && /not additional money/.test(ns) && !/Total held in funds/.test(ns)) ok('snapshot: a backed fund without a balance reads "not entered" with no status, a linked balance without a date says "linked account", and funds are not totalled on top of the accounts');
+  if (/\| Sample HSA fund \| Other \| balance of Sample HSA \| \$500\.00 \| not entered \| — \| — \| — \| — \|  \|/.test(ns) && /\| Sample Card debt \|[^\n]*\| \$400\.00 \| linked account \|/.test(ns) && /not additional money/.test(ns) && !/Total held in funds/.test(ns)) ok('snapshot: a backed fund without a balance reads "not entered" with no status, a linked balance without a date says "linked account", and funds are not totalled on top of the accounts');
   else bad('fund/debt labels: ' + ns.split('\n').filter(l => /Sample HSA fund|Sample Card debt|funds are|Funds are/.test(l)).join(' | '));
   // paychecks from a bank deposit are flagged and kept out of the pay-stub columns
   const es = R(`buildSnapshotText_({ ${base}, tx:[], accounts:[], funds:[], expected:[],
