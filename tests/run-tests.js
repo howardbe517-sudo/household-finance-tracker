@@ -2059,6 +2059,24 @@ R(`PropertiesService.getScriptProperties().deleteProperty('PLAID_PENDING_LINK')`
   if (Math.abs(rp.retirement - 260) < 0.01 && Math.abs(rp.hsa - 173.33) < 0.01) ok('regular payroll savings: the latest regular stub\'s retirement and HSA (capped at its own deductions) times the job\'s paychecks a month; a later bonus stub is passed over; a job with no stub adds nothing'); else bad('regularPayrollSavings_: ' + JSON.stringify(rp));
 }
 
+/* 11k. Savings recorded to a fund whose account is typed by hand (fictional) */
+{
+  const fp = R(`(function () {
+    var acc = { lastUpdated: new Date(2026, 11, 1), lastSynced: '' };
+    var tx = [{ fundId: 'F1', type: 'Savings', amount: 100, date: new Date(2026, 11, 2) }, { fundId: 'F1', type: 'Savings', amount: 100, date: new Date(2026, 10, 2) },
+      { fundId: 'F1', type: 'Savings', amount: 100, date: new Date(2027, 0, 2), isDeleted: true }, { fundId: 'F2', type: 'Savings', amount: 50, date: new Date(2026, 11, 5) },
+      { fundId: 'F1', type: 'Expense', amount: 30, date: new Date(2026, 11, 20) }, { fundId: 'F1', type: 'Savings', amount: 100, date: new Date(2027, 0, 2) }];
+    var a = fundContributionPlan_(acc, 'F1', tx, new Date(2026, 11, 31));
+    var b = fundContributionPlan_({ lastUpdated: new Date(2026, 11, 1), lastSynced: new Date(2026, 11, 20) }, 'F1', tx, new Date(2027, 0, 31));
+    var c = fundContributionPlan_({ lastUpdated: new Date(2027, 0, 5), lastSynced: new Date(2026, 11, 20) }, 'F1', tx, new Date(2027, 0, 31));
+    var f = function (d) { return d ? d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() : d; };
+    return [a.add, a.count, f(a.through), b.add, b.count, c.count];
+  })()`);
+  let threwFC = '';
+  try { R(`creditFundContributions_()`); } catch (e) { threwFC = String(e.message || e); }
+  if (JSON.stringify(fp) === '[70,2,"2026-12-20",100,1,0]' && !threwFC) ok('typed-balance accounts: savings recorded to the fund after the balance was last typed (or last counted) are added, withdrawals taken away, deleted rows and later dates left out; typing a new balance starts the count again'); else bad('fundContributionPlan_: ' + JSON.stringify([fp, threwFC]));
+}
+
 /* 11e. House plan summary (the pop-up page) */
 (function () {
   const page = fs.readFileSync(path.join(SRC_DIR, 'HouseDialog.html'), 'utf8');

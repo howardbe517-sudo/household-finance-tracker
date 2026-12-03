@@ -1,5 +1,8 @@
 # STATUS
 
+2026-12-03 (build 1.50.0): accounts typed by hand that back a fund (the 529)
+now grow with the savings recorded to the fund between balance checks.
+
 2026-12-01 (build 1.49.2): the monthly review reports last month's actual
 payments (debt by debt), treats HSA-paid medical bills as needs, and keeps
 last month, the regular savings rate and the projection apart. Still waiting
