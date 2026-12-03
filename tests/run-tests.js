@@ -2059,6 +2059,36 @@ R(`PropertiesService.getScriptProperties().deleteProperty('PLAID_PENDING_LINK')`
   if (Math.abs(rp.retirement - 260) < 0.01 && Math.abs(rp.hsa - 173.33) < 0.01) ok('regular payroll savings: the latest regular stub\'s retirement and HSA (capped at its own deductions) times the job\'s paychecks a month; a later bonus stub is passed over; a job with no stub adds nothing'); else bad('regularPayrollSavings_: ' + JSON.stringify(rp));
 }
 
+/* 11k. Savings recorded to a fund whose account is typed by hand (fictional) */
+{
+  const fp = R(`(function () {
+    var D = function (y, m, d, h) { return new Date(y, m, d, h || 0); };
+    var tx = [{ fundId: 'F1', type: 'Savings', amount: 100, date: D(2026, 11, 2), createdAt: D(2026, 11, 3, 5) },
+      { fundId: 'F1', type: 'Savings', amount: 100, date: D(2026, 10, 2), createdAt: D(2026, 10, 3, 5) },
+      { fundId: 'F1', type: 'Savings', amount: 100, date: D(2026, 11, 9), createdAt: D(2026, 11, 10, 5), isDeleted: true },
+      { fundId: 'F2', type: 'Savings', amount: 50, date: D(2026, 11, 5), createdAt: D(2026, 11, 6, 5) },
+      { fundId: 'F1', type: 'Expense', amount: 30, date: D(2026, 11, 20), createdAt: D(2026, 11, 21, 5) }];
+    // first count, on Dec 22: the Dec 2 savings and the Dec 20 withdrawal (November's was before the balance was typed on Dec 1)
+    var a = fundContributionPlan_({ lastUpdated: D(2026, 11, 1), lastSynced: '' }, 'F1', tx, D(2026, 11, 22, 6));
+    // a row entered late, dated Dec 2 (same day as one already counted) but recorded Dec 28, is counted on the next run, once
+    tx.push({ fundId: 'F1', type: 'Savings', amount: 25, date: D(2026, 11, 2), createdAt: D(2026, 11, 28, 9) });
+    var b = fundContributionPlan_({ lastUpdated: D(2026, 11, 1), lastSynced: D(2026, 11, 22, 6) }, 'F1', tx, D(2026, 11, 29, 6));
+    var b2 = fundContributionPlan_({ lastUpdated: D(2026, 11, 1), lastSynced: D(2026, 11, 29, 6) }, 'F1', tx, D(2026, 11, 30, 6));
+    // a balance typed on Dec 28 starts over: only rows dated after it count
+    var c = fundContributionPlan_({ lastUpdated: D(2026, 11, 28), lastSynced: D(2026, 11, 22, 6) }, 'F1', tx, D(2026, 11, 30, 6));
+    var none = fundContributionPlan_({ lastUpdated: '', lastSynced: '' }, 'F1', tx, D(2026, 11, 30, 6));
+    // a row entered Dec 20 for Dec 31: not yet on Dec 22, counted on Jan 1, once
+    var fut = [{ fundId: 'F1', type: 'Savings', amount: 40, date: D(2026, 11, 31), createdAt: D(2026, 11, 20, 9) }];
+    var f1 = fundContributionPlan_({ lastUpdated: D(2026, 11, 1), lastSynced: D(2026, 11, 19, 6) }, 'F1', fut, D(2026, 11, 22, 6));
+    var f2 = fundContributionPlan_({ lastUpdated: D(2026, 11, 1), lastSynced: D(2026, 11, 22, 6) }, 'F1', fut, D(2027, 0, 1, 6));
+    var f3 = fundContributionPlan_({ lastUpdated: D(2026, 11, 1), lastSynced: D(2027, 0, 1, 6) }, 'F1', fut, D(2027, 0, 2, 6));
+    return [a.add, a.count, b.add, b.count, b2.count, c.count, none.count, f1.count, f2.add, f3.count];
+  })()`);
+  let threwFC = '';
+  try { R(`creditFundContributions_()`); } catch (e) { threwFC = String(e.message || e); }
+  if (JSON.stringify(fp) === '[70,2,25,1,0,0,0,0,40,0]' && !threwFC) ok('typed-balance accounts: savings recorded to the fund after the balance was typed are added and withdrawals taken away, counted by when each row was recorded (a row entered late, a second row on the same day, or a row entered ahead of its date is counted once); deleted rows and dates before the typed balance are left out; an account never typed gets nothing'); else bad('fundContributionPlan_: ' + JSON.stringify([fp, threwFC]));
+}
+
 /* 11e. House plan summary (the pop-up page) */
 (function () {
   const page = fs.readFileSync(path.join(SRC_DIR, 'HouseDialog.html'), 'utf8');

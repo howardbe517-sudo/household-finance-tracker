@@ -1,5 +1,34 @@
 # CHANGELOG
 
+## 2026-12-03 — Typed-balance accounts grow with what is put in
+- Why (the owner): an account the bank feed cannot reach is checked only
+  every few months. Its balance should show what has been put in until the
+  next check.
+- `IncomeDeposits.gs`: `creditFundContributions_` (with the pure
+  `fundContributionPlan_`) runs with every sync and the upgrade.
+  - It applies to an account with no Connection ID and no payroll deposit
+    that backs a fund.
+  - Savings recorded to that fund after the balance was last typed (or last
+    counted) are added to Current Balance, and withdrawals are taken away.
+  - Last Synced records how far it has counted. Last Updated is left alone,
+    so the six-month balance reminder still counts from the last check.
+  - Typing a balance restarts the count.
+  - Rows are counted by when they were recorded (the later of Created At and
+    the row's date), so a row entered late, a second row on the same day, or
+    a row entered ahead of its date is counted once.
+  - `Main.gs`: a transaction typed by hand now gets its Created At, as
+    imported ones do.
+  - Accounts a paycheck pays into are left to the payroll step, and an
+    account never typed gets nothing.
+  - Data review: three must-fix items (a payroll account counted twice,
+    funds on one account overwriting each other, rows entered late missed)
+    and one should-fix item, all fixed.
+- `BUILD_VERSION` 1.50.0. Files changed in `apps-script/`: `IncomeDeposits.gs`,
+  `Plaid.gs`, `Upgrade.gs`, `Main.gs`, `Config.gs`. No upgrade needed; the nightly sync
+  runs it.
+- Tested: Node mock (test 11k).
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-12-01 — Monthly review: actual payments, HSA as a need, three savings figures
 - Why: an outside review of the 50/30/20 method; the owner asked Claude to
   adopt what makes sense. Three things fell short: the past month mixed

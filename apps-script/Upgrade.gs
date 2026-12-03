@@ -106,6 +106,8 @@ function upgradeWorkbookLocked_() {
   if (dep && describeIncomeFromDeposits_(dep)) report.push('Income: ' + describeIncomeFromDeposits_(dep));
   const pay = withRetry_('Payroll deposits', () => creditPayrollDeposits_());
   if (pay && pay.details.length) report.push('Payroll deposits: ' + pay.details.join('; '));
+  const fc = withRetry_('Fund contributions', () => creditFundContributions_());
+  if (fc && fc.details.length) report.push('Savings added to hand-typed balances: ' + fc.details.join('; '));
   const auto = withRetry_('Bills recorded automatically', () => recordRecurringBills_());
   if (auto && describeRecurringAuto_(auto)) { report.push('Recurring bills: ' + describeRecurringAuto_(auto)); refreshSpendingNotes_(); }
   withRetry_('Reminders', () => buildReminders_());

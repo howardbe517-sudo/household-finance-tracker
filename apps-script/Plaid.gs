@@ -653,6 +653,8 @@ function syncAllConnections(opts) {
   try { results.income = ensureIncomeFromDeposits_(); } catch (e) { Logger.log('ensureIncomeFromDeposits_: ' + (e && e.message || e)); }
   // payroll deposits into accounts the feed cannot reach (the HSA): each new paycheck adds its amount to the balance
   try { results.payroll = creditPayrollDeposits_(); } catch (e) { Logger.log('creditPayrollDeposits_: ' + (e && e.message || e)); }
+  // savings recorded to a fund whose account the feed cannot reach (the 529): added to the balance until it is next typed
+  try { results.fundContrib = creditFundContributions_(); } catch (e) { Logger.log('creditFundContributions_: ' + (e && e.message || e)); }
   // bills ticked Record Automatically? (rent): this month's entry on its due day, reduced by the real payments that have arrived
   try { results.recurring = recordRecurringBills_(); } catch (e) { Logger.log('recordRecurringBills_: ' + (e && e.message || e)); }
   // the hover lists on the Spending tiles (fixed and flexible, needs and wants, recurring bills) follow what just came in

@@ -339,3 +339,73 @@ function creditPayrollDeposits_() {
   });
   return out;
 }
+
+/**
+ * Savings into an account the bank feed cannot reach (the owner, 2026-12-03: the 529 is checked only every six months, so its balance
+ * should grow with what is put in until then). Pure. What was recorded to the fund on Transactions, dated after the day the balance
+ * was last typed (Last Updated) and up to today, and recorded (Created At) after this last counted (Last Synced; the typed day the
+ * first time). Counting by when a row was recorded, not its date, means a row entered late or a second row on the same day is still
+ * counted once (data review 2026-12-03). Contributions (Savings or Transfer rows with the fund) add, withdrawals (Expense or Debt
+ * Payment) take away, Refunds add back, deleted rows are left out, as in the fund's own columns. An account never typed (no Last
+ * Updated) gets nothing: there is no balance to add to. Returns { add, count }.
+ */
+function fundContributionPlan_(acc, fundId, txRows, now) {
+  const isDate = (d) => d instanceof Date && !isNaN(d.getTime());
+  const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (!isDate(acc.lastUpdated)) return { add: 0, count: 0 };
+  const typed = day(acc.lastUpdated), today = day(now);
+  const marker = isDate(acc.lastSynced) && acc.lastSynced > typed ? acc.lastSynced : typed;
+  let add = 0, count = 0;
+  (txRows || []).forEach(t => {
+    if (t.isDeleted === true || t.fundId !== fundId || !isDate(t.date)) return;
+    const d = day(t.date);
+    if (d <= typed || d > today) return;
+    // recorded at the later of Created At and the row's own date, so a row entered ahead of its date counts once that day arrives
+    const stamp = isDate(t.createdAt) && t.createdAt > d ? t.createdAt : d;
+    if (stamp <= marker) return;
+    const a = Number(t.amount || 0);
+    const sign = (t.type === 'Savings' || t.type === 'Transfer' || t.type === 'Refund') ? 1 : (t.type === 'Expense' || t.type === 'Debt Payment') ? -1 : 0;
+    if (!sign || !a) return;
+    add += sign * a; count++;
+  });
+  return { add: Math.round(add * 100) / 100, count };
+}
+
+/**
+ * Adds fundContributionPlan_ for every fund an account backs to its Current Balance in one write, and sets Last Synced to now. Only
+ * accounts with no Connection ID that no paycheck pays into (Accounts' Payroll Deposit From, or Expected Income's Payroll Deposit To:
+ * creditPayrollDeposits_ handles those). Last Updated is left alone, so it still says when the balance was last typed and Reminders asks
+ * again after six months; typing a new balance sets Last Updated (onEdit) and counting starts again from that day. Runs with every sync
+ * and the upgrade.
+ */
+function creditFundContributions_() {
+  const out = { accounts: 0, details: [] };
+  const accDef = tdef_('ACCOUNTS'), fundDef = tdef_('FUNDS');
+  if (!ss_().getSheetByName(accDef.sheet) || !ss_().getSheetByName(fundDef.sheet)) return out;
+  const funds = readTable_(fundDef).filter(f => f.id && f.backingAccount);
+  if (!funds.length) return out;
+  const accounts = readTable_(accDef);
+  const payrollTo = {};
+  if (ss_().getSheetByName(tdef_('EXPECT').sheet)) readTable_(tdef_('EXPECT')).forEach(x => { if (x.payrollDepositAccount && Number(x.payrollDepositAmount || 0) > 0) payrollTo[x.payrollDepositAccount] = true; });
+  const tx = readTable_(tdef_('TX'));
+  const sh = ss_().getSheetByName(accDef.sheet);
+  const now = new Date();
+  const log = changeLogEnabled_();
+  accounts.forEach(acc => {
+    if (!acc.id || acc.connectionId || acc.payrollSource || payrollTo[acc.id]) return;
+    const mine = funds.filter(f => f.backingAccount === acc.id);
+    if (!mine.length) return;
+    let add = 0, count = 0;
+    mine.forEach(f => { const p = fundContributionPlan_(acc, f.id, tx, now); add += p.add; count += p.count; });
+    if (!count) return;
+    add = Math.round(add * 100) / 100;
+    const before = Number(acc.currentBalance || 0);
+    const after = Math.round((before + add) * 100) / 100;
+    sh.getRange(acc.__row, colIndex_(accDef, 'currentBalance')).setValue(after);
+    sh.getRange(acc.__row, colIndex_(accDef, 'lastSynced')).setValue(now);
+    out.accounts++;
+    out.details.push(acc.name + ': ' + (add >= 0 ? '+' : '−') + moneyNote_(Math.abs(add)) + ' recorded to ' + mine.map(f => f.id).join(', ') + ', now ' + moneyNote_(after));
+    if (log) appendChangeLog_({ table: 'ACCOUNTS', recordId: acc.id, field: 'Current Balance', oldValue: before, newValue: after, action: 'Update', user: 'fund-contributions', notes: count + ' transaction(s) to ' + mine.map(f => f.id).join(', ') });
+  });
+  return out;
+}
