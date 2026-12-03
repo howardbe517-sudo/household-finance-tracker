@@ -227,6 +227,11 @@ function autoFillRow_(def, sh, r, e, who) {
       const a = sh.getRange(row, colIndex_(def, 'active'));
       if (a.getValue() !== true) a.setValue(true);
     }
+    // a typed transaction gets its Created At, as imported ones do (2026-12-03: savings to a hand-typed account are counted by it)
+    if (def.key === 'TX' && colIndex_(def, 'createdAt')) {
+      const c = sh.getRange(row, colIndex_(def, 'createdAt'));
+      if (c.getValue() === '' || c.getValue() === null) c.setValue(new Date());
+    }
     appendChangeLog_({ table: def.key, recordId: id, field: '(row)', newValue: 'ID assigned to a typed row', action: 'Insert', user: who || 'onEdit' });
   }
   if (def.key === 'DEBTS' && (def.columns[col - 1].key === 'interestPaused' || def.columns[col - 1].key === 'pausedUntil')) {

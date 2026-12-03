@@ -360,7 +360,8 @@ function fundContributionPlan_(acc, fundId, txRows, now) {
     if (t.isDeleted === true || t.fundId !== fundId || !isDate(t.date)) return;
     const d = day(t.date);
     if (d <= typed || d > today) return;
-    const stamp = isDate(t.createdAt) ? t.createdAt : d;
+    // recorded at the later of Created At and the row's own date, so a row entered ahead of its date counts once that day arrives
+    const stamp = isDate(t.createdAt) && t.createdAt > d ? t.createdAt : d;
     if (stamp <= marker) return;
     const a = Number(t.amount || 0);
     const sign = (t.type === 'Savings' || t.type === 'Transfer' || t.type === 'Refund') ? 1 : (t.type === 'Expense' || t.type === 'Debt Payment') ? -1 : 0;

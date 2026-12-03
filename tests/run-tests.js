@@ -2077,11 +2077,16 @@ R(`PropertiesService.getScriptProperties().deleteProperty('PLAID_PENDING_LINK')`
     // a balance typed on Dec 28 starts over: only rows dated after it count
     var c = fundContributionPlan_({ lastUpdated: D(2026, 11, 28), lastSynced: D(2026, 11, 22, 6) }, 'F1', tx, D(2026, 11, 30, 6));
     var none = fundContributionPlan_({ lastUpdated: '', lastSynced: '' }, 'F1', tx, D(2026, 11, 30, 6));
-    return [a.add, a.count, b.add, b.count, b2.count, c.count, none.count];
+    // a row entered Dec 20 for Dec 31: not yet on Dec 22, counted on Jan 1, once
+    var fut = [{ fundId: 'F1', type: 'Savings', amount: 40, date: D(2026, 11, 31), createdAt: D(2026, 11, 20, 9) }];
+    var f1 = fundContributionPlan_({ lastUpdated: D(2026, 11, 1), lastSynced: D(2026, 11, 19, 6) }, 'F1', fut, D(2026, 11, 22, 6));
+    var f2 = fundContributionPlan_({ lastUpdated: D(2026, 11, 1), lastSynced: D(2026, 11, 22, 6) }, 'F1', fut, D(2027, 0, 1, 6));
+    var f3 = fundContributionPlan_({ lastUpdated: D(2026, 11, 1), lastSynced: D(2027, 0, 1, 6) }, 'F1', fut, D(2027, 0, 2, 6));
+    return [a.add, a.count, b.add, b.count, b2.count, c.count, none.count, f1.count, f2.add, f3.count];
   })()`);
   let threwFC = '';
   try { R(`creditFundContributions_()`); } catch (e) { threwFC = String(e.message || e); }
-  if (JSON.stringify(fp) === '[70,2,25,1,0,0,0]' && !threwFC) ok('typed-balance accounts: savings recorded to the fund after the balance was typed are added and withdrawals taken away, counted by when each row was recorded (a row entered late or a second row on the same day is counted once); deleted rows and dates before the typed balance are left out; an account never typed gets nothing'); else bad('fundContributionPlan_: ' + JSON.stringify([fp, threwFC]));
+  if (JSON.stringify(fp) === '[70,2,25,1,0,0,0,0,40,0]' && !threwFC) ok('typed-balance accounts: savings recorded to the fund after the balance was typed are added and withdrawals taken away, counted by when each row was recorded (a row entered late, a second row on the same day, or a row entered ahead of its date is counted once); deleted rows and dates before the typed balance are left out; an account never typed gets nothing'); else bad('fundContributionPlan_: ' + JSON.stringify([fp, threwFC]));
 }
 
 /* 11e. House plan summary (the pop-up page) */
