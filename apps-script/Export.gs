@@ -519,7 +519,7 @@ function buildSnapshotText_(d) {
   });
   table([['Fund', 'l'], ['Type', 'l'], ['Counted as', 'l'], ['Target', 'r'], ['Current', 'r'], ['% funded', 'r'], ['Target date', 'l'], ['Planned monthly', 'r'], ['How it goes in', 'l'], ['Status', 'l']], fundRows);
   L.push('Funds are earmarks of money already in the account balances under Accounts, not additional money, so they are not added up here. Planned savings: ' + money(plannedSavings) + ' per month.');
-  L.push('"How it goes in" describes what each fund\'s Savings and Transfer transactions actually show (learnt as the bills calendar learns it): the usual amount, how often, the day, the account, and that schedule as a monthly figure beside Planned Monthly. It is a description, not an extra cost: never add it to Fixed costs, to planned savings or to the savings figures. Fixed costs count each fund\'s Planned Monthly once, as planned savings (a fund with no Planned Monthly adds nothing, and an HSA-backed fund is left out because the payroll lines carry it); that is why these transfers are not on Recurring Payments. If the monthly figure and Planned Monthly disagree, or the reading says it is a guess or uncertain, say so under Loose ends. Retirement and HSA money taken from pay is counted only in the payroll lines.');
+  L.push('"How it goes in" describes what each fund\'s Savings and Transfer transactions actually show (learnt with the bills calendar\'s rules; unlike the calendar it also reads Transfer rows, as the fund\'s Current amount does): the usual amount, how often, the day, the account, and that schedule as a monthly figure beside Planned Monthly. It is a description, not an extra cost: never add it to Fixed costs, to planned savings or to the savings figures. Fixed costs count each fund\'s Planned Monthly once, as planned savings (a fund with no Planned Monthly adds nothing, and an HSA-backed fund is left out because the payroll lines carry it); that is why these transfers are not on Recurring Payments. If the monthly figure and Planned Monthly disagree, or the reading says it is a guess or uncertain, say so in the review\'s Loose ends (the list of open questions and data issues). Retirement and HSA money taken from pay is counted only in the payroll lines.');
   L.push('');
 
   /* Debts */
@@ -709,8 +709,8 @@ function debtPaymentsInMonth_(payRows, debts) {
 }
 
 /**
- * How a fund is paid in, learnt from its Savings and Transfer transactions (the rows that add to the fund) the way the bills
- * calendar learns it (CalendarMath.html): the usual amount is the newest once the two newest agree, else the most common of
+ * How a fund is paid in, learnt from its Savings and Transfer transactions (the rows that add to the fund, as its Current amount
+ * counts them; the bills calendar reads Savings rows only) with the calendar's rules (CalendarMath.html): the usual amount is the newest once the two newest agree, else the most common of
  * the last 5 (ties: nearest the Planned Monthly); with two or more usual transfers the middle gap of the last four gives
  * weekly (5–9 days), every two weeks (12–17) or monthly (26–35), else irregular; with one transfer, Planned Monthly ÷ amount
  * decides (about 1 monthly, 2.2 every two weeks, 4.3 weekly), a guess. The day is the most common weekday (weekly, every two

@@ -21,7 +21,9 @@
 - Data review: one must-fix item (the note under the table could mislead)
   and four should-fix items (a single transfer read as "irregular", a
   differing newest transfer hidden, two large deposits taken as the usual,
-  Transfer rows left out), all fixed.
+  Transfer rows left out), all fixed. Second review: no must-fix items; two
+  wording fixes to the note (where to report a mismatch, and that Transfer rows
+  are read, unlike the calendar).
 - The skill's `reading-the-snapshot.md` mentions the column.
 - `BUILD_VERSION` 1.50.1. Files changed in `apps-script/`: `Export.gs`,
   `Config.gs`. Nothing to run in the Sheet. No totals change.
