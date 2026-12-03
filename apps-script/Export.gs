@@ -514,12 +514,12 @@ function buildSnapshotText_(d) {
     const none = fc.backed && (!acc || acc.currentBalance === '' || acc.currentBalance === null || acc.currentBalance === undefined);
     return [clean(f.name), f.fundType || '', fc.backed ? 'balance of ' + (acc ? clean(acc.name) : 'its account') : 'starting + savings − withdrawals',
       num(f.target) ? money(f.target) : '—', none ? 'not entered' : money(fc.current), (num(f.target) && !none) ? pct(Math.min(fc.current / num(f.target), 1)) : '—', dateStr(f.targetDate),
-      num(f.plannedMonthly) ? money(f.plannedMonthly) : '—', fundScheduleText_(fundSchedule_(live.filter(t => t.type === 'Savings' && t.fundId === f.id), f.plannedMonthly, today), accountsById, f.plannedMonthly),
+      num(f.plannedMonthly) ? money(f.plannedMonthly) : '—', fundScheduleText_(fundSchedule_(live.filter(t => (t.type === 'Savings' || t.type === 'Transfer') && t.fundId === f.id), f.plannedMonthly, today), accountsById, f.plannedMonthly),
       none ? '' : fundStatus_(f, fc.current, today)];
   });
   table([['Fund', 'l'], ['Type', 'l'], ['Counted as', 'l'], ['Target', 'r'], ['Current', 'r'], ['% funded', 'r'], ['Target date', 'l'], ['Planned monthly', 'r'], ['How it goes in', 'l'], ['Status', 'l']], fundRows);
   L.push('Funds are earmarks of money already in the account balances under Accounts, not additional money, so they are not added up here. Planned savings: ' + money(plannedSavings) + ' per month.');
-  L.push('"How it goes in" is learnt from each fund\'s Savings transactions, as the bills calendar does: the usual amount, how often and on which day, and the account it comes from. Planned Monthly is that schedule as a monthly figure (weekly × 52 ÷ 12). These transfers are not on Recurring Payments, on purpose: Fixed costs already count them once, as planned savings. Payroll money (retirement and HSA from pay) is not a transfer and shows under the payroll lines instead.');
+  L.push('"How it goes in" describes what each fund\'s Savings and Transfer transactions actually show (learnt as the bills calendar learns it): the usual amount, how often, the day, the account, and that schedule as a monthly figure beside Planned Monthly. It is a description, not an extra cost: never add it to Fixed costs, to planned savings or to the savings figures. Fixed costs count each fund\'s Planned Monthly once, as planned savings (a fund with no Planned Monthly adds nothing, and an HSA-backed fund is left out because the payroll lines carry it); that is why these transfers are not on Recurring Payments. If the monthly figure and Planned Monthly disagree, or the reading says it is a guess or uncertain, say so under Loose ends. Retirement and HSA money taken from pay is counted only in the payroll lines.');
   L.push('');
 
   /* Debts */
@@ -709,14 +709,15 @@ function debtPaymentsInMonth_(payRows, debts) {
 }
 
 /**
- * How a fund is paid in, learnt from its Savings transactions the way the bills calendar learns it (CalendarMath.html):
- * the usual amount is the newest once the two newest agree, else the most common of the last 5 (ties: nearest the Planned
- * Monthly); with two or more usual transfers the middle gap of the last four gives weekly (5–9 days), every two weeks (12–17)
- * or monthly (26–35), else irregular; with one transfer, Planned Monthly ÷ amount decides (about 1 monthly, 2.2 every two
- * weeks, 4.3 weekly). The day is the most common weekday (weekly, every two weeks) or day of the month (monthly) of the
- * usual transfers; the account is the one most of them came from. Stopped: no usual transfer for two steps plus 3 days.
- * Pure. rows: { date, amount, accountId } (the fund's live Savings rows). Returns null when there are none, else
- * { amount, step: 7 | 14 | 0 (monthly) | null (irregular), day, accountId, count, last, stopped }.
+ * How a fund is paid in, learnt from its Savings and Transfer transactions (the rows that add to the fund) the way the bills
+ * calendar learns it (CalendarMath.html): the usual amount is the newest once the two newest agree, else the most common of
+ * the last 5 (ties: nearest the Planned Monthly); with two or more usual transfers the middle gap of the last four gives
+ * weekly (5–9 days), every two weeks (12–17) or monthly (26–35), else irregular; with one transfer, Planned Monthly ÷ amount
+ * decides (about 1 monthly, 2.2 every two weeks, 4.3 weekly), a guess. The day is the most common weekday (weekly, every two
+ * weeks) or day of the month (monthly) of the usual transfers, the newest on a tie; the account is the one most of them came
+ * from. Stopped: no usual transfer for two steps plus 3 days. Uncertain: fewer than 3 of the last 5 are the usual amount.
+ * Pure. rows: { date, amount, accountId }. Returns null when there are none, else { amount, step: 7 | 14 | 0 (monthly) |
+ * null (irregular), day, accountId, count, last, daysSince, stopped, guessed, uncertain, newest: { amount, date } }.
  */
 function fundSchedule_(rows, plannedMonthly, today) {
   const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : (v !== '' && v !== null && v !== undefined && isFinite(Number(v)) ? Number(v) : 0);
@@ -724,13 +725,14 @@ function fundSchedule_(rows, plannedMonthly, today) {
   const own = (rows || []).filter(r => r.date instanceof Date && !isNaN(r.date) && num(r.amount) > 0).slice().sort((a, b) => b.date - a.date);
   if (!own.length) return null;
   const planned = num(plannedMonthly), count = {};
-  own.slice(0, 5).forEach(r => { count[key(r.amount)] = (count[key(r.amount)] || 0) + 1; });
+  const last5 = own.slice(0, 5);
+  last5.forEach(r => { count[key(r.amount)] = (count[key(r.amount)] || 0) + 1; });
   const k0 = key(own[0].amount), k1 = own[1] ? key(own[1].amount) : null;
   const usualKey = k0 === k1 ? k0 : Object.keys(count).sort((a, b) => count[b] - count[a] || Math.abs(Number(a) - planned) - Math.abs(Number(b) - planned))[0];
   const usual = Number(usualKey);
   const reg = own.filter(r => key(r.amount) === usualKey);
   const days = (a, b) => Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000);
-  let step = null;
+  let step = null, guessed = false;
   if (reg.length >= 2) {
     const gaps = reg.slice(0, 4).map((r, i, a) => i ? days(a[i - 1].date, r.date) : null).filter(g => g !== null).sort((a, b) => a - b);
     const g = gaps[Math.floor((gaps.length - 1) / 2)];
@@ -738,29 +740,51 @@ function fundSchedule_(rows, plannedMonthly, today) {
   } else if (planned > 0 && usual > 0) {
     const ratio = planned / usual;
     step = ratio >= 0.8 && ratio <= 1.25 ? 0 : ratio >= 1.8 && ratio <= 2.6 ? 14 : ratio >= 3.6 && ratio <= 5 ? 7 : null;
+    guessed = step !== null;
   }
-  const mode = (vals) => { const c = {}; vals.forEach(v => { c[v] = (c[v] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0]; };
+  // the most common value, the newest on a tie (vals are newest first)
+  const mode = (vals) => { const c = {}; vals.forEach(v => { c[v] = (c[v] || 0) + 1; }); return vals.slice().sort((a, b) => c[b] - c[a] || vals.indexOf(a) - vals.indexOf(b))[0]; };
   const recent = reg.slice(0, 4);
-  const day = step === null ? null : Number(mode(recent.map(r => step === 0 ? r.date.getDate() : r.date.getDay())));
+  const day = step === null ? null : mode(recent.map(r => step === 0 ? r.date.getDate() : r.date.getDay()));
   const accountId = mode(recent.map(r => String(r.accountId || ''))) || '';
   const last = reg[0].date;
-  const stopped = step !== null && today instanceof Date && days(today, last) > (step || 31) * 2 + 3;
-  return { amount: usual, step, day, accountId, count: reg.length, last, stopped };
+  const daysSince = today instanceof Date ? days(today, last) : null;
+  const stopped = step !== null && daysSince !== null && daysSince > (step || 31) * 2 + 3;
+  const uncertain = last5.length >= 2 && last5.filter(r => key(r.amount) === usualKey).length < Math.min(3, last5.length);
+  return { amount: usual, step, day, accountId, count: reg.length, last, daysSince, stopped, guessed, uncertain,
+    newest: { amount: num(own[0].amount), date: own[0].date } };
 }
 
-/** The snapshot's "How it goes in" cell for a fundSchedule_ result: "—" for a fund with no transfers and no Planned Monthly (payroll money shows elsewhere). Pure. */
+/**
+ * The snapshot's "How it goes in" cell for a fundSchedule_ result: what the transfers show, their monthly equivalent against
+ * the Planned Monthly, and how sure the reading is. "—" for a fund with no transfers and no Planned Monthly (payroll money
+ * shows in the payroll lines). Pure.
+ */
 function fundScheduleText_(s, accountsById, plannedMonthly) {
-  if (!s) return Number(plannedMonthly) > 0 ? 'no transfers recorded yet' : '—';
+  const planned = Number(plannedMonthly) > 0 ? Number(plannedMonthly) : 0;
+  if (!s) return planned ? 'no transfers recorded yet' : '—';
   const money = (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pad = (n) => String(n).padStart(2, '0');
   const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const wd = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
   const ord = (n) => n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
-  const when = s.step === 7 ? 'every week (' + wd[s.day] + ')' : s.step === 14 ? 'every two weeks (' + wd[s.day] + ')'
-    : s.step === 0 ? 'every month (around the ' + ord(s.day) + ')' : 'at irregular times';
   const acc = accountsById && accountsById[s.accountId];
   const from = acc ? ' from ' + String(acc.name || s.accountId).replace(/\s*[·•*.]{2,}\s*\d{2,6}\b/g, '').trim() : '';
-  return money(s.amount) + ' ' + when + from + ' · last ' + ymd(s.last) + (s.stopped ? ', none since' : '') + ' · learnt from ' + s.count + ' transfer' + (s.count === 1 ? '' : 's');
+  if (s.count === 1 && s.step === null && s.newest.amount === s.amount)
+    return money(s.amount) + ' once so far (' + ymd(s.last) + ')' + from + ', no schedule yet';
+  const when = s.step === 7 ? 'every week (' + wd[s.day] + ')' : s.step === 14 ? 'every two weeks (' + wd[s.day] + ')'
+    : s.step === 0 ? 'every month (around the ' + ord(s.day) + ')' : 'at irregular times';
+  const parts = [money(s.amount) + ' ' + when + from];
+  if (s.step !== null) {
+    const eq = Math.round(s.amount * (s.step === 7 ? 52 / 12 : s.step === 14 ? 26 / 12 : 1) * 100) / 100;
+    parts.push('≈ ' + money(eq) + ' a month, ' + (!planned ? 'no Planned Monthly set'
+      : Math.abs(eq - planned) <= Math.max(1, planned * 0.05) ? 'matches Planned Monthly' : 'Planned Monthly is ' + money(planned)));
+  }
+  parts.push('last ' + ymd(s.last) + (s.stopped ? ', none for ' + s.daysSince + ' days' : ''));
+  if (s.newest.amount !== s.amount || s.newest.date > s.last) parts.push('most recent: ' + money(s.newest.amount) + ' on ' + ymd(s.newest.date) + ' (not the usual amount)');
+  if (s.uncertain) parts.push('usual amount uncertain: recent amounts differ');
+  parts.push(s.guessed ? 'a guess from Planned Monthly and 1 transfer' : 'learnt from ' + s.count + ' transfer' + (s.count === 1 ? '' : 's'));
+  return parts.join(' · ');
 }
 
 /**

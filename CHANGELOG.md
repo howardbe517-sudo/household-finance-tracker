@@ -10,8 +10,18 @@
   rules the bills calendar uses (`fundSchedule_`, `fundScheduleText_`, pure).
   Transfers that have stopped say "none since". A fund with only payroll money
   shows "—".
-- A line under the table says these transfers are deliberately not on
-  Recurring Payments, because Fixed costs already count Planned Monthly once.
+- Each schedule also shows its monthly figure beside Planned Monthly
+  ("matches" or what the plan says). It notes a newest transfer that differs
+  from the usual, an uncertain usual amount, and a schedule guessed from a
+  single transfer.
+- A line under the table tells the review AI that the column describes the
+  transfers and is never added to costs or savings. It also explains that
+  Fixed costs count Planned Monthly once, and leave out HSA-backed funds and
+  funds with no plan.
+- Data review: one must-fix item (the note under the table could mislead)
+  and four should-fix items (a single transfer read as "irregular", a
+  differing newest transfer hidden, two large deposits taken as the usual,
+  Transfer rows left out), all fixed.
 - The skill's `reading-the-snapshot.md` mentions the column.
 - `BUILD_VERSION` 1.50.1. Files changed in `apps-script/`: `Export.gs`,
   `Config.gs`. Nothing to run in the Sheet. No totals change.
