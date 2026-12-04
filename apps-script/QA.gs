@@ -144,7 +144,7 @@ function qaReport_() {
     if (m === curKey) {
       const ms = monthStart_(today);
       const me = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-      const dow = (today.getDay() + 6) % 7; // Monday=0
+      const dow = today.getDay(); // Sunday=0: weeks run Sunday to Saturday (2026-12-04)
       let ws = new Date(today.getFullYear(), today.getMonth(), today.getDate() - dow);
       if (ws < ms) ws = ms;
       const we = new Date(Math.min(ws.getTime() + 6 * 86400000, me.getTime()));
@@ -157,7 +157,7 @@ function qaReport_() {
       const expSuggested = remaining * days(ws, we) / days(ws, me);
       const expSpentWeek = sumWhere(live, t => isFlexExp(t) && inRange(t, ws, today), 'amount') - sumWhere(live, t => isFlexRef(t) && inRange(t, ws, today), 'amount') + waitIn(ws, today);
       if (!near(p.suggestedWeek, expSuggested, 0.05)) fail('Monthly Plan (current month): Suggested This Week ' + money(p.suggestedWeek) + ' ≠ ' + money(expSuggested));
-      else pass('Monthly Plan (current month): weekly guidance ' + money(expSuggested) + ' for Mon–Sun week, spent this week ' + money(expSpentWeek));
+      else pass('Monthly Plan (current month): weekly guidance ' + money(expSuggested) + ' for Sun–Sat week, spent this week ' + money(expSpentWeek));
       if (!near(p.spentWeek, expSpentWeek)) fail('Monthly Plan (current month): Spent This Week ' + money(p.spentWeek) + ' ≠ ' + money(expSpentWeek));
     }
   });

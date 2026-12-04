@@ -1,5 +1,9 @@
 # STATUS
 
+2026-12-04 (build 1.51.0, schema 3.31): weeks start on Sunday everywhere
+(calendar and Spending tab). Waiting for the owner's upgrade run, which also
+covers 1.50.2 and 1.50.3.
+
 2026-12-04 (build 1.50.3): "every two months" needs four bills. Waiting for
 the owner's upgrade run (covers 1.50.2 and 1.50.3).
 

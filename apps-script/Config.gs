@@ -15,8 +15,8 @@
 
 const HFT = {
   TITLE: 'Household Finance Tracker',
-  SCHEMA_VERSION: '3.30-medical-bills-2026-11-30',
-  BUILD_VERSION: '1.50.3',
+  SCHEMA_VERSION: '3.31-weeks-sunday-2026-12-04',
+  BUILD_VERSION: '1.51.0',
   REPO_URL: 'https://github.com/howardbe517-sudo/household-finance-tracker',
   PERSONS: ['Ben', 'Valerie'],
   SAMPLE_TAG: 'SAMPLE',
@@ -1164,7 +1164,7 @@ TABLES.BUDGET = {
 TABLES.PLAN = {
   key: 'PLAN', sheet: SHEETS.PLAN, headerRow: 4, firstRow: 5, lastRow: 124,
   title: 'Monthly Plan — Flexible Spending Target',
-  note: 'One flexible-spending target per month. Only Spending Type = Flexible counts here. Weekly guidance (Monday–Sunday) is calculated for the current month only and adapts to what was already spent earlier in the month.',
+  note: 'One flexible-spending target per month. Only Spending Type = Flexible counts here. Weekly guidance (Sunday–Saturday) is calculated for the current month only and adapts to what was already spent earlier in the month.',
   idPrefix: 'PLAN', idPattern: 'PLAN-202611', logChanges: true,
   columns: [
     { key: 'id', h: 'Plan ID', w: 110, f: '=IF([@month]="","","PLAN-"&TEXT([@month],"yyyymm"))' },
@@ -1178,19 +1178,19 @@ TABLES.PLAN = {
     { key: 'available', h: 'Amount Available', w: 115, fmt: C.cur, f: '=IF([@id]="","",N([@effectiveTarget])-[@flexSpent])' },
     { key: 'suggestedWeek', h: 'Suggested This Week', w: 125, fmt: C.cur,
       f: '=IF(OR([@id]="",[@month]<>DATE(YEAR(TODAY()),MONTH(TODAY()),1)),"",' +
-         'LET(ms,[@month],me,EOMONTH(ms,0),ws,MAX(TODAY()-WEEKDAY(TODAY(),2)+1,ms),we,MIN(ws+6,me),' +
+         'LET(ms,[@month],me,EOMONTH(ms,0),ws,MAX(TODAY()-WEEKDAY(TODAY(),1)+1,ms),we,MIN(ws+6,me),' +
          'before,SUMIFS([TX.amount],[TX.date],">="&ms,[TX.date],"<"&ws,[TX.spendingType],"Flexible",[TX.type],"Expense",[TX.isDeleted],"<>TRUE")' +
          '-SUMIFS([TX.amount],[TX.date],">="&ms,[TX.date],"<"&ws,[TX.spendingType],"Flexible",[TX.type],"Refund",[TX.isDeleted],"<>TRUE")' +
          '+' + WAITING_SUM_TPL.replace('{from}', 'ms').replace('{to}', '(ws-1)') + ',' +
          'remaining,MAX(N([@effectiveTarget])-before,0),remaining*(we-ws+1)/(me-ws+1)))',
-      note: 'Changed in 3.23: what was spent before this week includes bank charges still waiting on Import Staging.' },
+      note: 'Changed in 3.23: what was spent before this week includes bank charges still waiting on Import Staging. 3.31: weeks run Sunday to Saturday.' },
     { key: 'spentWeek', h: 'Spent This Week', w: 115, fmt: C.cur,
       f: '=IF(OR([@id]="",[@month]<>DATE(YEAR(TODAY()),MONTH(TODAY()),1)),"",' +
-         'LET(ms,[@month],ws,MAX(TODAY()-WEEKDAY(TODAY(),2)+1,ms),' +
+         'LET(ms,[@month],ws,MAX(TODAY()-WEEKDAY(TODAY(),1)+1,ms),' +
          'SUMIFS([TX.amount],[TX.date],">="&ws,[TX.date],"<="&TODAY(),[TX.spendingType],"Flexible",[TX.type],"Expense",[TX.isDeleted],"<>TRUE")' +
          '-SUMIFS([TX.amount],[TX.date],">="&ws,[TX.date],"<="&TODAY(),[TX.spendingType],"Flexible",[TX.type],"Refund",[TX.isDeleted],"<>TRUE")' +
          '+' + WAITING_SUM_TPL.replace('{from}', 'ws').replace('{to}', 'TODAY()') + '))',
-      note: 'Changed in 3.23: also counts bank charges still waiting on Import Staging (not categorized yet) dated this week.' },
+      note: 'Changed in 3.23: also counts bank charges still waiting on Import Staging (not categorized yet) dated this week. 3.31: weeks run Sunday to Saturday.' },
     { key: 'notes', h: 'Notes', w: 240 },
     { key: 'expectedIncome', h: 'Expected Take-Home (auto)', w: 130, fmt: C.cur,
       f: '=IF([@id]="","",LET(ms,[@month],me,EOMONTH(ms,0),SUMPRODUCT(([EXPECT.active]=TRUE)*N(+[EXPECT.typicalTakeHome])*' + 'IFERROR(IF([EXPECT.frequency]="Biweekly",IF(N([EXPECT.lastPayDate])=0,26/12,INT((me-N([EXPECT.lastPayDate]))/14)+INT((N([EXPECT.lastPayDate])-ms)/14)+1),IF([EXPECT.frequency]="Weekly",IF(N([EXPECT.lastPayDate])=0,52/12,INT((me-N([EXPECT.lastPayDate]))/7)+INT((N([EXPECT.lastPayDate])-ms)/7)+1),IF([EXPECT.frequency]="Semimonthly",2,IF([EXPECT.frequency]="Monthly",1,0)))),0)' + ')))',
@@ -1374,7 +1374,7 @@ const APP_RULES = [
   'Store month values as first-of-month dates, never as text.',
   'Payroll retirement contributions belong in Income, not Transactions.',
   'The Spending tab\'s monthly cards follow the Selected Month (Spending!B3, named DASH_SELECTED_MONTH).',
-  'Current Flexible Spending always follows today\'s calendar month and Monday–Sunday week.',
+  'Current Flexible Spending always follows today\'s calendar month and Sunday–Saturday week.',
   'Derived sheets (Monthly Summary, Spending, Financial Summary) are read-only; the app never writes to them.',
 ];
 

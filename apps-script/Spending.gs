@@ -178,7 +178,8 @@ function buildSpending_() {
   styleSectionBar_(sh.getRange('A' + SPEND.FLEX_BAR + ':I' + SPEND.FLEX_BAR), '');
   sh.getRange('A' + SPEND.FLEX_BAR).setFormula('="Current Flexible Spending — "&TEXT(TODAY(),"mmmm yyyy")');
   const planMatch = 'MATCH(' + CUR_MONTH + ',[PLAN.month],0)';
-  const monday = 'TODAY()-WEEKDAY(TODAY(),2)+1', weekEnd = 'MIN(TODAY()-WEEKDAY(TODAY(),2)+7,EOMONTH(TODAY(),0))';
+  // weeks run Sunday to Saturday (the owner, 2026-12-04; Monday to Sunday before)
+  const monday = 'TODAY()-WEEKDAY(TODAY(),1)+1', weekEnd = 'MIN(TODAY()-WEEKDAY(TODAY(),1)+7,EOMONTH(TODAY(),0))';
   const flex = [
     { cols: ['A', 'B'], names: 'A:A', amounts: 'B:B', label: 'Amount Available This Month', f: F('=IFERROR(INDEX([PLAN.available],' + planMatch + '),"No plan row")'),
       // how the flexible figure is reached, one step per line (it was a line of its own under the cards); when the target is set by

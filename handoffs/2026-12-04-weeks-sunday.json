@@ -1,0 +1,36 @@
+{
+  "title": "Water and Sunday Weeks",
+  "key": "household-finance-tracker-2026-12-04-water-quarterly",
+  "subtitle": "One upgrade run brings in three changes: water every three months, the two-month rule, and weeks that start on Sunday.",
+  "intro": [
+    "**Water every three months:** the bills calendar shows water only in the months it is due (January, April, July, October), so the made-up December 13 water bill is gone. On the Financial Summary, Fixed Costs counts water as its year of bills spread evenly by month, about $68.",
+    "**Weeks start on Sunday:** the calendar, Suggested This Week, Spent This Week and the Current Flexible Spending week on the Spending tab all run Sunday to Saturday now, so they still agree with each other.",
+    "**What you do:** run the upgrade once. If you already ran it earlier today, run it again.",
+    "**What does not change:** your data, your bills and every tab. Gas and electric still count last year's bill for the same month."
+  ],
+  "sections": [
+    {
+      "heading": "Before you start",
+      "steps": [
+        { "text": "Open the Household Finance Tracker. Go to **File → Version history → Name current version** and type `Before Sunday weeks`.", "done": "The named version shows in the version history list." },
+        { "text": "Reload the Sheet. On the **App Setup** tab, check that **Build Script Version** reads `1.51.0` (or later). If not, wait a minute and reload again." }
+      ]
+    },
+    {
+      "heading": "Run the upgrade",
+      "steps": [
+        { "text": "Open **Finance Tracker → Upgrade workbook (keeps data)** and wait for it to finish (a minute or two).", "done": "A message says the upgrade finished, with schema 3.31." },
+        { "text": "Open the **Financial Summary** tab and look at the **Fixed Costs** box. The utilities line should be about **$297** for December.", "done": "The utilities line is a few dollars lower than before." },
+        { "text": "Open the **Spending** tab and look at **Current Flexible Spending**. Under **Suggested This Week**, the week should start on a **Sunday** (this week: Nov 29 – Dec 5).", "done": "The week shown starts on Sunday." },
+        { "text": "Open **Finance Tracker → Run QA checks**.", "done": "QA passes. Tell Claude if any line fails." }
+      ]
+    },
+    {
+      "heading": "Check the calendar",
+      "steps": [
+        { "text": "Open **Finance Tracker → 📅 Calendar**. The first column should be **Sun** and the last day column **Sat**.", "done": "Weeks run Sunday to Saturday, and each week's total sits at the end of its row." },
+        { "text": "December should show **no water bill**. Click the arrow to **January**: Water & Sewer should be on **January 13**, about **$179**, marked as an estimate (\"billed every 3 months\").", "done": "Water shows in January only, not in February." }
+      ]
+    }
+  ]
+}

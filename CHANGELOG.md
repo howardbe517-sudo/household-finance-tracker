@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## 2026-12-04 — Weeks start on Sunday
+- Why (the owner): "why does my calendar start from Monday instead of
+  Sunday". They chose Sunday for every weekly figure, so the calendar and the
+  Spending tab still agree.
+- What changed:
+  - **Calendar:** the grid and each week's totals run Sunday to Saturday.
+    Files: `CalendarMath.html` (grid start and end), `CalendarDialog.html`
+    (day headings, the selected day's week, the week tooltip).
+  - **Spending tab:** Suggested This Week and Spent This Week, and the
+    Current Flexible Spending week label, use Sunday-to-Saturday weeks.
+    Files: `Config.gs` (Monthly Plan formulas, `WEEKDAY(TODAY(),1)`),
+    `Spending.gs`.
+  - **QA check:** `QA.gs` re-computes the week the same way.
+  - **Start Here:** `Reference.gs` says the week starts on Sunday.
+- This replaces the Monday-to-Sunday week from the original specification and
+  from 2026-11-17. No headers, tabs or named ranges change.
+- `SCHEMA_VERSION` 3.31 (formula change only). `BUILD_VERSION` 1.51.0.
+- Files changed in `apps-script/`: `CalendarMath.html`, `CalendarDialog.html`,
+  `Config.gs`, `Spending.gs`, `QA.gs`, `Reference.gs`.
+- To do in the Sheet: run **Finance Tracker → Upgrade workbook (keeps data)**
+  once. This also covers 1.50.2 and 1.50.3.
+- Tested: Node mock (the calendar grid test now expects Sunday weeks). Not yet
+  checked in Google: the Spending tab's week after the upgrade, and Run QA
+  checks.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-12-04 — "Every two months" needs four bills
 - Why (the owner chose the data review's recommendation): three bills two
   months apart could be a monthly bill with months not entered. If so, the
