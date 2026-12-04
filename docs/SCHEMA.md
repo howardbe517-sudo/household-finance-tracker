@@ -1,6 +1,6 @@
 # Data Dictionary — Household Finance Tracker
 
-Schema version **3.30-medical-bills-2026-11-30**. Generated from `apps-script/Config.gs` by `scripts/gen-schema.js` — do not edit by hand.
+Schema version **3.31-weeks-sunday-2026-12-04**. Generated from `apps-script/Config.gs` by `scripts/gen-schema.js` — do not edit by hand.
 
 Conventions: one record per row; stable IDs in column A; months stored as first-of-month dates; no merged cells inside raw tables; financial rows are soft-deleted (`Is Deleted`), never removed. Formula templates below use `[@key]` (same row), `[@@key]` (same column, open range) and `[TABLE.key]` (another table's column, open range) — see `Config.gs`.
 
@@ -654,7 +654,7 @@ Named range `TBL_BUDGET` covers the header row through the last formula row.
 
 ## Monthly Plan (`PLAN`)
 
-One flexible-spending target per month. Only Spending Type = Flexible counts here. Weekly guidance (Monday–Sunday) is calculated for the current month only and adapts to what was already spent earlier in the month.
+One flexible-spending target per month. Only Spending Type = Flexible counts here. Weekly guidance (Sunday–Saturday) is calculated for the current month only and adapts to what was already spent earlier in the month.
 
 Named range `TBL_PLAN` covers the header row through the last formula row.
 
@@ -665,8 +665,8 @@ Named range `TBL_PLAN` covers the header row through the last formula row.
 | C | Monthly Flexible Target | `target` | currency | input | Changed in 3.4: an override. Leave blank and the month uses Flexible Target (auto): expected take-home + income adjustment − bills − debt payments − planned savings. Type a number here to use it instead. |
 | D | Flexible Spent | `flexSpent` | currency | calculated | `=IF([@id]="","",SUMIFS([TX.amount],[TX.month],[@month],[TX.spendingType],"Flexible",[TX.type],"Expense",[TX.isDeleted],"<>TRUE")-SUMIFS([TX.amount],[TX.month…` — Changed in 3.23: also counts bank charges still waiting on Import Staging (not categorized yet) dated in the month. |
 | E | Amount Available | `available` | currency | calculated | `=IF([@id]="","",N([@effectiveTarget])-[@flexSpent])` |
-| F | Suggested This Week | `suggestedWeek` | currency | calculated | `=IF(OR([@id]="",[@month]<>DATE(YEAR(TODAY()),MONTH(TODAY()),1)),"",LET(ms,[@month],me,EOMONTH(ms,0),ws,MAX(TODAY()-WEEKDAY(TODAY(),2)+1,ms),we,MIN(ws+6,me),b…` — Changed in 3.23: what was spent before this week includes bank charges still waiting on Import Staging. |
-| G | Spent This Week | `spentWeek` | currency | calculated | `=IF(OR([@id]="",[@month]<>DATE(YEAR(TODAY()),MONTH(TODAY()),1)),"",LET(ms,[@month],ws,MAX(TODAY()-WEEKDAY(TODAY(),2)+1,ms),SUMIFS([TX.amount],[TX.date],">="&…` — Changed in 3.23: also counts bank charges still waiting on Import Staging (not categorized yet) dated this week. |
+| F | Suggested This Week | `suggestedWeek` | currency | calculated | `=IF(OR([@id]="",[@month]<>DATE(YEAR(TODAY()),MONTH(TODAY()),1)),"",LET(ms,[@month],me,EOMONTH(ms,0),wsun,TODAY()-WEEKDAY(TODAY(),1)+1,ws,MAX(wsun,ms),we,MIN(…` — Changed in 3.23: what was spent before this week includes bank charges still waiting on Import Staging. 3.31: weeks run Sunday to Saturday, and a first week clipped to the month start ends on its Saturday (it counted 7 days). |
+| G | Spent This Week | `spentWeek` | currency | calculated | `=IF(OR([@id]="",[@month]<>DATE(YEAR(TODAY()),MONTH(TODAY()),1)),"",LET(ms,[@month],ws,MAX(TODAY()-WEEKDAY(TODAY(),1)+1,ms),SUMIFS([TX.amount],[TX.date],">="&…` — Changed in 3.23: also counts bank charges still waiting on Import Staging (not categorized yet) dated this week. 3.31: weeks run Sunday to Saturday. |
 | H | Notes | `notes` | text | input |  |
 | I | Expected Take-Home (auto) | `expectedIncome` | currency | calculated | `=IF([@id]="","",LET(ms,[@month],me,EOMONTH(ms,0),SUMPRODUCT(([EXPECT.active]=TRUE)*N(+[EXPECT.typicalTakeHome])*IFERROR(IF([EXPECT.frequency]="Biweekly",IF(N…` — Added in 3.4: every Active Expected Income row times the paydays that fall in this month (biweekly pay gives two months a year with three paychecks; the yearly average is used until a first paycheck exists). |
 | J | Income Adjustment | `incomeAdjustment` | currency | input | Added in 3.4: extra income expected this month (+) or a shortfall such as fewer hours (−). Entered. |
@@ -923,5 +923,5 @@ Derived lists (formula-driven from the taxonomy): `LIST_ALL_CATEGORIES`, `LIST_E
 9. Store month values as first-of-month dates, never as text.
 10. Payroll retirement contributions belong in Income, not Transactions.
 11. The Spending tab's monthly cards follow the Selected Month (Spending!B3, named DASH_SELECTED_MONTH).
-12. Current Flexible Spending always follows today's calendar month and Monday–Sunday week.
+12. Current Flexible Spending always follows today's calendar month and Sunday–Saturday week.
 13. Derived sheets (Monthly Summary, Spending, Financial Summary) are read-only; the app never writes to them.

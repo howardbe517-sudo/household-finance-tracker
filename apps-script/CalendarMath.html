@@ -77,16 +77,17 @@ function calMonthStepDates_(anchor, months, day, y, m) {
  * or after the last day, and, in the current month, on far enough that the 7 days after today are always on
  * it (the owner, 2026-11-16: "always show the days for the upcoming week"). Days of the months before and after
  * are filled with their own items (spill), worked out for their own month; the totals stay this month's.
- * Adds { gridStart 'yyyy-mm-dd' (a Monday), gridDays, spill: [items], weeks: [...] } to calendarMonth_'s result;
+ * Adds { gridStart 'yyyy-mm-dd' (a Sunday), gridDays, spill: [items], weeks: [...] } to calendarMonth_'s result;
  * weeks holds one total per row of the grid (calWeekTotals_).
  */
 function calendarView_(y, m, src, today, checks) {
   const res = calendarMonth_(y, m, src, today, checks);
   const first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
   const t0 = calDay_(today instanceof Date ? today : new Date());
-  // Weeks run Monday to Sunday, as the Spending tab's weekly guidance counts them (the owner, 2026-11-17).
-  const gridStart = calAddDays_(first, -((first.getDay() + 6) % 7));
-  let gridEnd = calAddDays_(last, (7 - last.getDay()) % 7);
+  // Weeks run Sunday to Saturday, as the Spending tab's weekly guidance counts them (the owner, 2026-12-04: "why does my
+  // calendar start from Monday instead of Sunday"; it was Monday to Sunday from 2026-11-17).
+  const gridStart = calAddDays_(first, -first.getDay());
+  let gridEnd = calAddDays_(last, 6 - last.getDay());
   if (t0 >= first && t0 <= last) { const wk = calAddDays_(t0, 7); while (gridEnd < wk) gridEnd = calAddDays_(gridEnd, 7); }
   const spill = [];
   if (gridStart < first) {
@@ -518,7 +519,7 @@ function calStillOwed_(it) {
 }
 
 /**
- * One total per row of the grid, Monday to Sunday (the owner, 2026-11-17: "for each week … my total for bills
+ * One total per row of the grid, Sunday to Saturday (the owner, 2026-11-17 and 2026-12-04: "for each week … my total for bills
  * due that week"), counted as the month's totals are: bills due (childcare and card payments included, bills
  * charged to a card with a due day left out as they are inside the card payment), still to pay, and pay
  * (received plus expected). Days of the next or last month count with their own figures. Pure.

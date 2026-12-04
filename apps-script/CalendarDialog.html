@@ -100,7 +100,7 @@
   </div>
   <div class="main">
     <div class="gridwrap">
-      <div class="grid head"><div class="wd">Mon</div><div class="wd">Tue</div><div class="wd">Wed</div><div class="wd">Thu</div><div class="wd">Fri</div><div class="wd">Sat</div><div class="wd">Sun</div><div class="wd">Week</div></div>
+      <div class="grid head"><div class="wd">Sun</div><div class="wd">Mon</div><div class="wd">Tue</div><div class="wd">Wed</div><div class="wd">Thu</div><div class="wd">Fri</div><div class="wd">Sat</div><div class="wd">Week</div></div>
       <div class="grid" id="grid"></div>
       <div class="legend">
         <span class="chip s-received">Paycheck received</span><span class="chip s-expected">Paycheck expected</span>
@@ -119,7 +119,7 @@
 <script>
   // The tables arrived with the page (CAL_DATA); every month is worked out here, so arrows and ticks are instant.
   var SRC = calReviveSource_(CAL_DATA), CHECKS = CAL_DATA.checks || {};
-  // The list on the right: the clicked day ('sel'), the week (Monday to Sunday) of the selected day, which opens on the
+  // The list on the right: the clicked day ('sel'), the week (Sunday to Saturday) of the selected day, which opens on the
   // current week ('day'), or the whole month ('month').
   var data = null, cur = null, sel = null, tab = 'day';
   function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -195,16 +195,16 @@
   function weekHtml(w) {
     if (!w) return '<div class="wk"></div>';
     var line = function (label, v, cls) { return '<div class="l' + (cls ? ' ' + cls : '') + '"><span>' + label + '</span><b>' + short(v) + '</b></div>'; };
-    return '<div class="wk' + (w.current ? ' cur' : '') + '" title="Monday to Sunday. Coming in: paychecks received or expected. Bills: everything due that week, including childcare and what you owe on the card. Still owe: bills not paid yet.">' +
+    return '<div class="wk' + (w.current ? ' cur' : '') + '" title="Sunday to Saturday. Coming in: paychecks received or expected. Bills: everything due that week, including childcare and what you owe on the card. Still owe: bills not paid yet.">' +
       '<div class="h">' + (w.current ? 'This week' : 'Week') + '</div>' +
       line('Coming in', w.pay, 'in') + line('Bills', w.bills) + (w.savings ? '<div class="l sv"><span>incl. savings</span><b>' + short(w.savings) + '</b></div>' : '') +
       line('Still owe', w.stillToPay, w.stillToPay > 0 ? 'due' : '') + '</div>';
   }
   function pick(ds) { sel = ds; tab = 'sel'; renderGrid(); renderList(); }
-  // Monday and Sunday of the week holding a yyyy-mm-dd date.
+  // Sunday and Saturday of the week holding a yyyy-mm-dd date.
   function weekOf(ds) {
-    var p = ds.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-    return { mon: ymd(mon), sun: ymd(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6)), monDate: mon };
+    var p = ds.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), st = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+    return { start: ymd(st), end: ymd(new Date(st.getFullYear(), st.getMonth(), st.getDate() + 6)), startDate: st };
   }
   function itemHtml(it, idx) {
     var pay = it.kind === 'pay';
@@ -248,8 +248,8 @@
   }
   function renderList() {
     var wk = weekOf(sel || (data.today.slice(0, 7) === dateOf(1).slice(0, 7) ? data.today : dateOf(1)));
-    var isNow = data.today >= wk.mon && data.today <= wk.sun;
-    document.getElementById('tDay').textContent = isNow ? 'This week' : 'Week of ' + wk.monDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    var isNow = data.today >= wk.start && data.today <= wk.end;
+    document.getElementById('tDay').textContent = isNow ? 'This week' : 'Week of ' + wk.startDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     document.getElementById('tDay').className = tab === 'day' ? 'on' : '';
     document.getElementById('tSel').className = tab === 'sel' ? 'on' : '';
     document.getElementById('tSel').textContent = sel ? (function () { var q = sel.split('-'); return new Date(+q[0], +q[1] - 1, +q[2]).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); })() : 'Day';
@@ -263,7 +263,7 @@
       if (!anyDay) html += '<p class="muted">Nothing due or expected this day.</p>';
       else if (sel.slice(0, 7) !== dateOf(1).slice(0, 7)) html += '<p class="muted">This day is in another month; its amounts count in that month\'s totals.</p>';
     } else if (tab === 'day') {
-      var rows = all().map(function (it, i) { return { it: it, i: i }; }).filter(function (x) { return x.it.date >= wk.mon && x.it.date <= wk.sun; })
+      var rows = all().map(function (it, i) { return { it: it, i: i }; }).filter(function (x) { return x.it.date >= wk.start && x.it.date <= wk.end; })
         .sort(function (a, b) { return a.it.date < b.it.date ? -1 : a.it.date > b.it.date ? 1 : a.i - b.i; });
       var lastDay = '', other = false;
       rows.forEach(function (x) {

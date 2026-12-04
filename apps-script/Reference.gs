@@ -189,7 +189,7 @@ function buildAppSetup_(withSample) {
   kv('Change Log auto-capture (onEdit trigger)', true, { name: 'SETTING_CHANGE_LOG', checkbox: true });
   kv('Sample data present', !!withSample, { name: 'SETTING_SAMPLE_PRESENT', checkbox: true });
   kv('Bank feed: auto-import detected transfers and card payments', true, { name: 'SETTING_AUTO_PAIRS', checkbox: true });
-  kv('Week starts on (flexible-spending guidance)', 'Monday');
+  kv('Week starts on (flexible-spending guidance; fixed, set in the script)', 'Sunday');
   kv('PSLF count reminder after (months)', 12, { name: 'SETTING_PSLF_REMINDER_MONTHS' });
   kv('Credit score reminder after (months)', 3, { name: 'SETTING_CREDIT_REMINDER_MONTHS' });
   kv('Pay stub reminder after (months, per regular paycheck)', 6, { name: 'SETTING_PAYSTUB_REMINDER_MONTHS' });

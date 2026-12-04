@@ -38,7 +38,7 @@ the App Setup tab; both are generated from `Config.gs`.
 | Transactions | Master ledger | 4 | A:AF, 32 columns; Validation Flag Z, Split Difference AE |
 | Recurring Payments | Expected obligations with summaries | 40 | Presentation rows 1–38; raw table from row 41 |
 | Monthly Budget | Planned vs. actual by category | 4 | Actual excludes soft-deleted rows |
-| Monthly Plan | One flexible target per month, Monday–Sunday guidance | 4 | Weekly columns calculate for the current month only |
+| Monthly Plan | One flexible target per month, Sunday–Saturday guidance | 4 | Weekly columns calculate for the current month only |
 | Monthly Summary | Calculated monthly results, read-only | 4 | Month list is one array formula; warning-only protection |
 | Savings & Reserves | Funds fed by Savings transactions | 4 | |
 | Debts | Master debt table with estimated interest | 7 | KPI band rows 4–5 (Household Debt · Student Loans · All Debt …); Latest Balance from Quarterly Debt Review; Debt Group column keeps student loans separate |
@@ -189,7 +189,7 @@ present, and *Bank feed: auto-import detected transfers and card payments*.
   shows them. Reminders and the old Goals tab are hidden and kept.
 - The Spending tab follows the Selected Month (Spending!B3, named
   `DASH_SELECTED_MONTH`; on the Dashboard before 1.13.0). Current Flexible
-  Spending always follows today's month and Monday–Sunday week. Only
+  Spending always follows today's month and Sunday–Saturday week. Only
   Spending Type = Flexible feeds weekly guidance.
 - "Typical month" on the Spending tab is the average of the months chosen by
   Compare with (`SPEND_COMPARE`: last 3, 6 or 12 full months, or the same

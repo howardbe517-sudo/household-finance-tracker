@@ -673,6 +673,13 @@ if (/Children/.test(fsSh.getRange('A' + FINSUM.CHILD_BAR).getValue()) && /"Child
     ok('calendar: a utility billed every three months (learnt from evenly spaced bills) is estimated only in the months it is due, still shown when its bill is a few days late; a correction in the same month is not a new bill; every two months needs four bills (three could be a monthly bill with gaps); monthly bills, two bills, or uneven gaps stay monthly');
   else bad('calendar utility cycle: ' + JSON.stringify(q));
 }
+/* 2026-12-04: weeks run Sunday to Saturday, and a first week clipped to the month start ends on its own Saturday */
+{
+  const sw = TABLES.PLAN.columns.filter(c => c.key === 'suggestedWeek')[0].f, sp = TABLES.PLAN.columns.filter(c => c.key === 'spentWeek')[0].f;
+  if (/wsun,TODAY\(\)-WEEKDAY\(TODAY\(\),1\)\+1,ws,MAX\(wsun,ms\),we,MIN\(wsun\+6,me\)/.test(sw) && /WEEKDAY\(TODAY\(\),1\)/.test(sp) && !/WEEKDAY\([^)]*\),2\)/.test(sw + sp))
+    ok('weekly guidance: weeks start on Sunday, and the first week of a month that starts mid-week ends on its Saturday (Dec 1–5 is 5 days, not Dec 1–7)');
+  else bad('weekly guidance formula: ' + sw.slice(0, 200));
+}
 /* calendar: a card paid off from the paychecks (2026-11-17): the balance is a bill on the next payday, payments
    already made are faded notes, the due date is a reminder; late Venmo childcare counts for the Friday before it */
 (function () {
@@ -781,14 +788,14 @@ if (/Children/.test(fsSh.getRange('A' + FINSUM.CHILD_BAR).getValue()) && /"Child
         weeks: nov.weeks.map(w => [w.start, w.bills, w.stillToPay, w.pay, w.current]) },
       oct: { gridStart: oct.gridStart, gridDays: oct.gridDays, spill: oct.spill.map(i => i.key) } };
   })()`, ctx);
-  // Weeks run Monday to Sunday. November 2026 starts on a Sunday (Oct 26–31 shown) and ends on a Monday; today the
-  // 30th, so the grid adds a row to Sunday Dec 13. October 2026 starts on a Thursday (Sep 28–30 shown), ends Saturday.
+  // Weeks run Sunday to Saturday (2026-12-04). November 2026 starts on a Sunday (no October days shown) and ends on a
+  // Monday; today the 30th, so the grid adds a row to Saturday Dec 12. October 2026 starts on a Thursday (Sep 27–30 shown), ends Saturday.
   const wk = JSON.stringify(v.nov.weeks);
-  const wantWeeks = JSON.stringify([['2026-10-26', 10, 0, 0, false], ['2026-11-02', 40, 40, 0, false], ['2026-11-09', 0, 0, 0, false], ['2026-11-16', 0, 0, 0, false],
-    ['2026-11-23', 10, 10, 0, false], ['2026-11-30', 40, 40, 0, true], ['2026-12-07', 0, 0, 0, false]]);
-  if (v.nov.gridStart === '2026-10-26' && v.nov.gridDays === 49 && v.nov.spill.join() === 'R2|2026-10-28,R1|2026-12-02' && v.nov.bills === 50
-    && v.oct.gridStart === '2026-09-28' && v.oct.gridDays === 35 && v.oct.spill.join() === 'R2|2026-09-28' && wk === wantWeeks)
-    ok('calendar grid: weeks run Monday to Sunday, each row has its week\'s bills due, still to pay and pay (an unpaid bill over a month old is history, not still to pay), the days before and after the month show their own bills, the week after today is always on the grid, and the month totals stay this month\'s');
+  const wantWeeks = JSON.stringify([['2026-11-01', 40, 40, 0, false], ['2026-11-08', 0, 0, 0, false], ['2026-11-15', 0, 0, 0, false],
+    ['2026-11-22', 10, 10, 0, false], ['2026-11-29', 40, 40, 0, true], ['2026-12-06', 0, 0, 0, false]]);
+  if (v.nov.gridStart === '2026-11-01' && v.nov.gridDays === 42 && v.nov.spill.join() === 'R1|2026-12-02' && v.nov.bills === 50
+    && v.oct.gridStart === '2026-09-27' && v.oct.gridDays === 35 && v.oct.spill.join() === 'R2|2026-09-28' && wk === wantWeeks)
+    ok('calendar grid: weeks run Sunday to Saturday, each row has its week\'s bills due, still to pay and pay (an unpaid bill over a month old is history, not still to pay), the days before and after the month show their own bills, the week after today is always on the grid, and the month totals stay this month\'s');
   else bad('calendar grid: ' + JSON.stringify(v));
 })();
 /* calendar speed (2026-11-17): the tables are read once and handed to the pop-up, which gives the same calendar */
@@ -919,7 +926,7 @@ if (/Children/.test(fsSh.getRange('A' + FINSUM.CHILD_BAR).getValue()) && /"Child
   const roth = JSON.stringify(v.roth);
   const want = JSON.stringify([['2030-04-01', 'paid', 50, 'savings', true], ['2030-04-08', 'paid', 50, 'savings', true], ['2030-04-15', 'paid', 50, 'savings', true], ['2030-04-22', 'due', 50, 'savings', true], ['2030-04-29', 'due', 50, 'savings', true]]);
   if (roth === want && JSON.stringify(v.car) === JSON.stringify([['2030-04-10', 'late', 150]]) && !v.other && /Vacation: no transfers yet/.test(v.note)
-    && v.totals.savings === 400 && v.totals.bills === 400 && v.totals.stillToPay === 250 && v.weeks.filter(w => w[0] === '2030-04-22')[0][1] === 50)
+    && v.totals.savings === 400 && v.totals.bills === 400 && v.totals.stillToPay === 250 && (v.weeks.filter(w => w[0] === '2030-04-21')[0] || [])[1] === 50)
     ok('calendar: a savings transfer from checking (a fund with a Planned Monthly) is placed on the schedule of its recent transfers (weekly Roth IRA on Mondays, a monthly fund on its day), marked paid by the transfer, counted with the bills and shown as savings in each week; a fund with no transfers is listed as not placed');
   else bad('calendar savings: ' + JSON.stringify(v));
 })();
