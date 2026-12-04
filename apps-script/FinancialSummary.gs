@@ -107,9 +107,10 @@ function buildFinancialSummary_() {
   const hasLY = (x) => 'COUNTIFS([UTIL.month],' + LYM + ',[UTIL.utility],' + x + ')>0';
   const typeAvg12 = (x) => 'LET(f,MINIFS([UTIL.month],[UTIL.utility],' + x + ',[UTIL.month],">="&' + LYM + ',[UTIL.month],"<"&' + CUR + '),SUMIFS([UTIL.amount],[UTIL.utility],' + x + ',[UTIL.month],">="&' + LYM + ',[UTIL.month],"<"&' + CUR + ')/MAX(1,DATEDIF(f,' + CUR + ',"M")))';
   // a utility billed every few months (water every three months: three or more bill months in the last 12, on average 1.5 months
-  // or more apart) counts its bills of the last 12 months spread over the months they cover, never one whole bill as a month's
-  // cost (data review 2026-12-04); utilitiesFixed_ below does the same in JavaScript
-  const spaced = (x, then, els) => 'LET(ms,FILTER([UTIL.month],[UTIL.utility]=' + x + ',[UTIL.month]>=' + LYM + ',[UTIL.month]<' + CUR + '),bn,ROWS(UNIQUE(ms)),bf,MIN(ms),bg,IF(bn>1,DATEDIF(bf,MAX(ms),"M")/(bn-1),1),IF(AND(bn>=3,bg>=1.5),' + then + ',' + els + '))';
+  // or more apart; four bill months when they are about two months apart) counts its bills of the last 12 months spread over the months they cover, never one whole bill as a month's
+  // cost (data review 2026-12-04); utilitiesFixed_ below does the same in JavaScript. Only the average gap counts here; the
+  // calendar (calUtilCycle_) also needs the gaps to be even, so uneven bills can be spread here while the calendar stays monthly
+  const spaced = (x, then, els) => 'LET(ms,FILTER([UTIL.month],[UTIL.utility]=' + x + ',[UTIL.month]>=' + LYM + ',[UTIL.month]<' + CUR + '),bn,ROWS(UNIQUE(ms)),bf,MIN(ms),bg,IF(bn>1,DATEDIF(bf,MAX(ms),"M")/(bn-1),1),IF(AND(bn>=3,bg>=1.5,OR(bn>=4,bg>=2.5)),' + then + ',' + els + '))';
   const spread = (x) => 'SUMIFS([UTIL.amount],[UTIL.utility],' + x + ',[UTIL.month],">="&' + LYM + ',[UTIL.month],"<"&' + CUR + ')/MIN(12,DATEDIF(bf,' + CUR + ',"M")+ROUND(bg,0))';
   const UTILLY = 'IFERROR(SUM(MAP(' + UTYPES + ',LAMBDA(x,' + spaced('x', spread('x'), 'IF(' + hasLY('x') + ',SUMIFS([UTIL.amount],[UTIL.month],' + LYM + ',[UTIL.utility],x),' + typeAvg12('x') + ')') + '))),0)';
   const UTILNAME = '=IFERROR(LET(n,ROWS(' + UTYPES + '),k,SUM(MAP(' + UTYPES + ',LAMBDA(x,' + spaced('x', '0', 'IF(' + hasLY('x') + ',1,0)') + '))),IF(k=0,"Utilities (avg)",IF(k=n,"Utilities ("&TEXT(' + LYM + ',"mmm yyyy")&")","Utilities ("&TEXT(' + LYM + ',"mmm yyyy")&" + avg)"))),"Utilities (avg)")';
@@ -432,11 +433,11 @@ function utilitiesFixed_(utilRows, today) {
   let amount = 0, hits = 0, spread = 0;
   types.forEach(t => {
     const mine = rows.filter(u => String(u.utility) === t);
-    // billed every few months (three or more bill months, on average 1.5 months or more apart): the bills of the last 12 months
+    // billed every few months (three or more bill months, on average 1.5 months or more apart; four when about two months apart): the bills of the last 12 months
     // spread over the months they cover (from a bill-cycle before the first one, at most 12), as the Financial Summary formula does
     const ks = mine.map(u => key(u.dueDate)).filter((k, i, a) => a.indexOf(k) === i);
     const f = Math.min.apply(null, ks), g = ks.length > 1 ? (Math.max.apply(null, ks) - f) / (ks.length - 1) : 1;
-    if (ks.length >= 3 && g >= 1.5) { spread++; amount += mine.reduce((s, u) => s + Number(u.amount || 0), 0) / Math.min(12, key(cur) - f + Math.round(g)); return; }
+    if (ks.length >= 3 && g >= 1.5 && (ks.length >= 4 || g >= 2.5)) { spread++; amount += mine.reduce((s, u) => s + Number(u.amount || 0), 0) / Math.min(12, key(cur) - f + Math.round(g)); return; }
     const same = mine.filter(u => key(u.dueDate) === key(ly));
     if (same.length) { hits++; amount += same.reduce((s, u) => s + Number(u.amount || 0), 0); }
     else amount += averageUtilities_(mine, today);

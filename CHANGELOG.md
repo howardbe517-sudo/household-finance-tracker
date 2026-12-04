@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 2026-12-04 — "Every two months" needs four bills
+- Why (the owner chose the data review's recommendation): three bills two
+  months apart could be a monthly bill with months not entered. If so, the
+  calendar would drop the in-between months.
+- `CalendarMath.html` (`calUtilCycle_`) and `FinancialSummary.gs` (Fixed Costs
+  formula and `utilitiesFixed_`): a utility counts as billed every two months
+  only after four evenly spaced bills. Three or more months apart still needs
+  three bills. The quarterly water bill is unchanged.
+- `BUILD_VERSION` 1.50.3. Files changed in `apps-script/`: `CalendarMath.html`,
+  `FinancialSummary.gs`, `Config.gs`. The upgrade from 1.50.2 (Upgrade
+  workbook) picks this up too. If it has already been run, run it once more.
+- Data review: no must-fix items. One should-fix item, fixed: a test now pins
+  down that Fixed Costs looks only at the average gap, while the calendar also
+  needs even gaps.
+- Tested: Node mock (calendar utility-cycle and Fixed Costs tests).
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-12-04 — Water is billed every three months: calendar and Fixed Costs
 - Why (the owner): "how often am I paying the water bill? is it on my calendar
   every month?" The city bills water every three months, but the calendar
