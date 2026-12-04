@@ -1,5 +1,8 @@
 # STATUS
 
+2026-12-04 (build 1.50.3): "every two months" needs four bills. Waiting for
+the owner's upgrade run (covers 1.50.2 and 1.50.3).
+
 2026-12-04 (build 1.50.2): the bills calendar shows a utility billed every
 few months (water, quarterly) only in the months it is due, and Fixed Costs
 spreads its bills by month. Waiting for the owner's upgrade run.
