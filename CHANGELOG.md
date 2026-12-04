@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 2026-12-04 — The calendar knows water is billed every three months
+- Why (the owner): "how often am I paying the water bill? is it on my calendar
+  every month?" The city bills water every three months, but the calendar
+  estimated a water bill every month after the last one.
+- `CalendarMath.html`: `calUtilCycle_` learns how far apart a utility's bills
+  come.
+  - A utility is treated as billed every 2, 3, 4 or 6 months only when its
+    last three or more bills are evenly spaced that far apart. Anything else
+    stays monthly.
+  - Estimates for a utility with no bill yet now appear only in the months its
+    cycle lands on, on the usual day, and say "billed every 3 months".
+  - A utility counts as still billing for its cycle plus a month, so a
+    quarterly bill a few days late is still shown.
+- No change to Fixed Costs or any other total outside the calendar.
+- `BUILD_VERSION` 1.50.2. Files changed in `apps-script/`: `CalendarMath.html`,
+  `Calendar.gs`, `Config.gs`. Nothing to run in the Sheet.
+- Tested: Node mock (new calendar utility-cycle test).
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-12-03 — The snapshot shows how each fund is paid in
 - Why (the owner): the monthly-review AI saw the Roth IRA only as a monthly
   figure and could not tell it goes in as a set amount every week.

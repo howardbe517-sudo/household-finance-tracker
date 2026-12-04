@@ -6,7 +6,8 @@
  *     on the weekday of their Next Payment Date);
  *   - every paycheck on Expected Income, counted forward and back from its last pay date;
  *   - every utility bill on Utility Bills, and for months whose bill has not arrived yet an estimate
- *     (the same month last year, else the average of the last 12 bills) on the usual due day;
+ *     (the same month last year, else the average of the last 12 bills) on the usual due day, only in the months the
+ *     utility's billing cycle lands on (water billed every three months shows every third month; calUtilCycle_);
  *   - each credit card with a Payment Due Day on Accounts, on that day, at what is owed on it now (posted
  *     balance plus pending charges) until a payment to the card is seen; bills charged to that card still
  *     show on their own days but are counted once, inside the card payment;
