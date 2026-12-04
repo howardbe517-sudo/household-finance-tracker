@@ -101,14 +101,18 @@ function buildFinancialSummary_() {
   // gas, electric and water vary, so they are not on Recurring Payments: their monthly average over the last 12 months of bills
   const UTILAVG = 'IFERROR(LET(us,EDATE(' + CUR + ',-12),uf,MINIFS([UTIL.month],[UTIL.month],">="&us,[UTIL.month],"<"&' + CUR + '),IF(uf=0,0,SUMIFS([UTIL.amount],[UTIL.month],">="&us,[UTIL.month],"<"&' + CUR + ')/MAX(1,DATEDIF(uf,' + CUR + ',"M")))),0)';
   // utilities in Fixed Costs (the owner, 2026-11-27): gas and electric change with the season, so each utility counts the bill due in
-  // the same month last year; a utility with no bill that month (water billed every other month, a bill that moved) counts its own
-  // 12-month average instead. Utilities are those with a bill in the last 12 months.
+  // the same month last year; a utility with no bill that month (a bill that moved) counts its own 12-month average instead. Utilities are those with a bill in the last 12 months.
   const LYM = 'EDATE(' + CUR + ',-12)';
   const UTYPES = 'UNIQUE(FILTER([UTIL.utility],[UTIL.month]>=' + LYM + ',[UTIL.month]<' + CUR + ',[UTIL.utility]<>""))';
   const hasLY = (x) => 'COUNTIFS([UTIL.month],' + LYM + ',[UTIL.utility],' + x + ')>0';
   const typeAvg12 = (x) => 'LET(f,MINIFS([UTIL.month],[UTIL.utility],' + x + ',[UTIL.month],">="&' + LYM + ',[UTIL.month],"<"&' + CUR + '),SUMIFS([UTIL.amount],[UTIL.utility],' + x + ',[UTIL.month],">="&' + LYM + ',[UTIL.month],"<"&' + CUR + ')/MAX(1,DATEDIF(f,' + CUR + ',"M")))';
-  const UTILLY = 'IFERROR(SUM(MAP(' + UTYPES + ',LAMBDA(x,IF(' + hasLY('x') + ',SUMIFS([UTIL.amount],[UTIL.month],' + LYM + ',[UTIL.utility],x),' + typeAvg12('x') + ')))),0)';
-  const UTILNAME = '=IFERROR(LET(n,ROWS(' + UTYPES + '),k,SUM(MAP(' + UTYPES + ',LAMBDA(x,IF(' + hasLY('x') + ',1,0)))),IF(k=0,"Utilities (avg)",IF(k=n,"Utilities ("&TEXT(' + LYM + ',"mmm yyyy")&")","Utilities ("&TEXT(' + LYM + ',"mmm yyyy")&" + avg)"))),"Utilities (avg)")';
+  // a utility billed every few months (water every three months: three or more bill months in the last 12, on average 1.5 months
+  // or more apart) counts its bills of the last 12 months spread over the months they cover, never one whole bill as a month's
+  // cost (data review 2026-12-04); utilitiesFixed_ below does the same in JavaScript
+  const spaced = (x, then, els) => 'LET(ms,FILTER([UTIL.month],[UTIL.utility]=' + x + ',[UTIL.month]>=' + LYM + ',[UTIL.month]<' + CUR + '),bn,ROWS(UNIQUE(ms)),bf,MIN(ms),bg,IF(bn>1,DATEDIF(bf,MAX(ms),"M")/(bn-1),1),IF(AND(bn>=3,bg>=1.5),' + then + ',' + els + '))';
+  const spread = (x) => 'SUMIFS([UTIL.amount],[UTIL.utility],' + x + ',[UTIL.month],">="&' + LYM + ',[UTIL.month],"<"&' + CUR + ')/MIN(12,DATEDIF(bf,' + CUR + ',"M")+ROUND(bg,0))';
+  const UTILLY = 'IFERROR(SUM(MAP(' + UTYPES + ',LAMBDA(x,' + spaced('x', spread('x'), 'IF(' + hasLY('x') + ',SUMIFS([UTIL.amount],[UTIL.month],' + LYM + ',[UTIL.utility],x),' + typeAvg12('x') + ')') + '))),0)';
+  const UTILNAME = '=IFERROR(LET(n,ROWS(' + UTYPES + '),k,SUM(MAP(' + UTYPES + ',LAMBDA(x,' + spaced('x', '0', 'IF(' + hasLY('x') + ',1,0)') + '))),IF(k=0,"Utilities (avg)",IF(k=n,"Utilities ("&TEXT(' + LYM + ',"mmm yyyy")&")","Utilities ("&TEXT(' + LYM + ',"mmm yyyy")&" + avg)"))),"Utilities (avg)")';
   // bank charges still waiting on Import Staging count as flexible spending (the owner, 2026-11-27); the months counted
   // (FLEXK) stay the months with spending on Transactions
   const WAITCUR = waitingSpendExpr_(CUR, 'EOMONTH(' + CUR + ',0)'), WAITWIN = waitingSpendExpr_(FWS, 'EOMONTH(' + FWE + ',0)');
@@ -154,7 +158,7 @@ function buildFinancialSummary_() {
   // what each box adds up, as hover notes on the box titles (the owner, 2026-11-26: the breakdown under each box says it already)
   const rounded = ' Each line under the box is rounded to the dollar, so a list can be $1 off its total.';
   hoverNote_(sh, 'A' + FINSUM.CARD_LABEL, 'A typical month of take-home pay: each active paycheck on Expected Income × its paychecks per month on average.' + rounded);
-  hoverNote_(sh, 'C' + FINSUM.CARD_LABEL, 'Every active bill on Recurring Payments (loan payments are counted under debt payments instead), the debt payments (the larger of the Debts minimums and the loan bills, plus any planned extra), for each utility (gas, electric, water…), the bill due in the same month last year, or its own 12-month average when it had no bill that month, and planned savings (the Planned Monthly amounts on Savings & Reserves), since that transfer goes out every month like a bill. Not the same as Fixed on the Spending tab, which counts only spending marked Fixed so far this month.' + rounded);
+  hoverNote_(sh, 'C' + FINSUM.CARD_LABEL, 'Every active bill on Recurring Payments (loan payments are counted under debt payments instead), the debt payments (the larger of the Debts minimums and the loan bills, plus any planned extra), for each utility (gas, electric…), the bill due in the same month last year, or its own 12-month average when it had no bill that month (a utility billed every few months, such as water every three months, counts its last 12 months of bills spread by month), and planned savings (the Planned Monthly amounts on Savings & Reserves), since that transfer goes out every month like a bill. Not the same as Fixed on the Spending tab, which counts only spending marked Fixed so far this month.' + rounded);
   hoverNote_(sh, 'E' + FINSUM.CARD_LABEL, 'The average per month of everything spent that is not marked Fixed, over the months with spending in the last 6 full months (this month so far until there is one). A month the records began partway through is not counted; a later month with no spending recorded at all is skipped rather than counted as zero. Bank charges still waiting on Import Staging count here as Everyday (Flexible) until they are reviewed.' + rounded);
   hoverNote_(sh, 'G' + FINSUM.CARD_LABEL, 'Coming in − fixed costs (which include planned savings) − flexible spending: money that is truly free. Provisional until the first full month, since flexible is then only this month so far.' + rounded, FINSUM.FLOW_LINE);
 
@@ -415,22 +419,29 @@ function typicalFlexible_(txRows, today, waitTx, firstFull) {
 
 /** Average monthly utility bill over the last 12 months of Utility Bills (by due month), as the Financial Summary counts it. Pure. */
 /** The utilities in Fixed Costs: for each utility with a bill in the last 12 months, the bill(s) due in the same month last year, or,
- * when it has none that month, its own 12-month average; added up. Pure.
- * Returns { amount, lastYear: true when every utility used last year's bill, some: true when at least one did, month: that month }. */
+ * when it has none that month, its own 12-month average; a utility billed every few months (water, quarterly) instead counts its
+ * last 12 months of bills spread over the months they cover; added up. Pure.
+ * Returns { amount, lastYear: true when every monthly utility used last year's bill, some: true when at least one did, month: that month,
+ *   spread: how many utilities are billed every few months }. */
 function utilitiesFixed_(utilRows, today) {
   const cur = new Date(today.getFullYear(), today.getMonth(), 1);
   const ly = new Date(today.getFullYear() - 1, today.getMonth(), 1);
   const key = (d) => d.getFullYear() * 12 + d.getMonth();
   const rows = (utilRows || []).filter(u => u.dueDate instanceof Date && u.utility && key(u.dueDate) >= key(ly) && key(u.dueDate) < key(cur));
   const types = rows.map(u => String(u.utility)).filter((t, i, a) => a.indexOf(t) === i);
-  let amount = 0, hits = 0;
+  let amount = 0, hits = 0, spread = 0;
   types.forEach(t => {
     const mine = rows.filter(u => String(u.utility) === t);
+    // billed every few months (three or more bill months, on average 1.5 months or more apart): the bills of the last 12 months
+    // spread over the months they cover (from a bill-cycle before the first one, at most 12), as the Financial Summary formula does
+    const ks = mine.map(u => key(u.dueDate)).filter((k, i, a) => a.indexOf(k) === i);
+    const f = Math.min.apply(null, ks), g = ks.length > 1 ? (Math.max.apply(null, ks) - f) / (ks.length - 1) : 1;
+    if (ks.length >= 3 && g >= 1.5) { spread++; amount += mine.reduce((s, u) => s + Number(u.amount || 0), 0) / Math.min(12, key(cur) - f + Math.round(g)); return; }
     const same = mine.filter(u => key(u.dueDate) === key(ly));
     if (same.length) { hits++; amount += same.reduce((s, u) => s + Number(u.amount || 0), 0); }
     else amount += averageUtilities_(mine, today);
   });
-  return { amount: Math.round(amount * 100) / 100, lastYear: types.length > 0 && hits === types.length, some: hits > 0, month: ly };
+  return { amount: Math.round(amount * 100) / 100, lastYear: types.length > 0 && hits === types.length - spread && hits > 0, some: hits > 0, month: ly, spread };
 }
 
 function averageUtilities_(utilRows, today) {

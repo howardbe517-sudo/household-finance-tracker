@@ -1,0 +1,34 @@
+{
+  "title": "Water Every Three Months",
+  "key": "household-finance-tracker-2026-12-04-water-quarterly",
+  "subtitle": "The calendar and Fixed Costs now know the water bill comes every three months, not every month.",
+  "intro": [
+    "**What changes:** the bills calendar shows water only in the months it is due (January, April, July, October), so the made-up December 13 water bill disappears. On the Financial Summary, Fixed Costs counts water as its year of bills spread evenly by month (about $68), instead of a whole quarterly bill in one month.",
+    "**What you do:** run the upgrade once, so the Financial Summary picks up the new calculation. The calendar part reaches your Sheet on its own.",
+    "**What does not change:** your data, your bills and every tab. Gas and electric still count last year's bill for the same month."
+  ],
+  "sections": [
+    {
+      "heading": "Before you start",
+      "steps": [
+        { "text": "Open the Household Finance Tracker. Go to **File → Version history → Name current version** and type `Before water every three months`.", "done": "The named version shows in the version history list." },
+        { "text": "Reload the Sheet. On the **App Setup** tab, check that **Build Script Version** reads `1.50.2` (or later). If not, wait a minute and reload again." }
+      ]
+    },
+    {
+      "heading": "Run the upgrade",
+      "steps": [
+        { "text": "Open **Finance Tracker → Upgrade workbook (keeps data)** and wait for it to finish (a minute or two).", "done": "A message says the upgrade finished." },
+        { "text": "Open the **Financial Summary** tab and look at the **Fixed Costs** box. The utilities line should be about **$297** for December (December's gas and electric from last year plus about $68 of water).", "done": "The utilities line is a few dollars lower than before." },
+        { "text": "Open **Finance Tracker → Run QA checks**.", "done": "QA passes. Tell Claude if any line fails." }
+      ]
+    },
+    {
+      "heading": "Check the calendar",
+      "steps": [
+        { "text": "Open **Finance Tracker → 📅 Calendar**. December should show **no water bill**.", "done": "No Water & Sewer on December 13." },
+        { "text": "Click the arrow to **January**. Water & Sewer should be on **January 13**, about **$179**, marked as an estimate (\"billed every 3 months\").", "done": "Water shows in January only, not in February." }
+      ]
+    }
+  ]
+}

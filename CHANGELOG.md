@@ -1,5 +1,36 @@
 # CHANGELOG
 
+## 2026-12-04 — Water is billed every three months: calendar and Fixed Costs
+- Why (the owner): "how often am I paying the water bill? is it on my calendar
+  every month?" The city bills water every three months, but the calendar
+  estimated a water bill every month after the last one.
+- `CalendarMath.html`: `calUtilCycle_` learns how far apart a utility's bills
+  come.
+  - A utility is treated as billed every 2, 3, 4 or 6 months only when its
+    last three or more bills are evenly spaced that far apart. Anything else
+    stays monthly.
+  - Estimates for a utility with no bill yet now appear only in the months its
+    cycle lands on, on the usual day, and say "billed every 3 months".
+  - A utility counts as still billing for its cycle plus a month, so a
+    quarterly bill a few days late is still shown.
+  - Two rows in the same month (a correction) count as one bill month.
+- `FinancialSummary.gs` (Fixed Costs card, `utilitiesFixed_`), `Export.gs`,
+  `QA.gs`: a utility billed every few months (three or more bill months in the
+  last 12, on average 1.5 months or more apart) now counts its last 12 months
+  of bills spread by month. Before, January counted the whole quarterly water
+  bill as one month's cost, and the months between bills read about 9% high.
+  Gas and electric still use the bill from the same month last year.
+- Data review: no must-fix items. Two should-fix items (Fixed Costs counted a
+  quarterly bill as one month; a second row in one month broke the cycle),
+  both fixed.
+- `BUILD_VERSION` 1.50.2. Files changed in `apps-script/`: `CalendarMath.html`,
+  `Calendar.gs`, `FinancialSummary.gs`, `Export.gs`, `QA.gs`, `Config.gs`.
+  Run **Finance Tracker → Upgrade workbook (keeps data)** once, so the Financial Summary
+  formula is rewritten.
+- Tested: Node mock (new calendar utility-cycle and Fixed Costs tests). Not yet
+  checked in Google: the Fixed Costs card after the upgrade, and Run QA checks.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-12-03 — The snapshot shows how each fund is paid in
 - Why (the owner): the monthly-review AI saw the Roth IRA only as a monthly
   figure and could not tell it goes in as a set amount every week.

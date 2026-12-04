@@ -648,6 +648,29 @@ if (/Children/.test(fsSh.getRange('A' + FINSUM.CHILD_BAR).getValue()) && /"Child
   if (!errs.length) ok('bills & paychecks calendar: bills on their due days (weekly ones on the weekday of Next Payment Date), paychecks counted from the last pay date, utility estimates, card minimums not already a bill, paid from Transactions (rent in parts, shared categories by amount, automatic entries ignored), hand ticks, totals');
   else bad('calendar: ' + errs.join(' | '));
 })();
+/* calendar: a utility billed every three months shows only in the months it is due (2026-12-04, fictional) */
+{
+  const q = vm.runInContext(`(function () { const D = (y, m, d) => new Date(y, m - 1, d);
+    const util = [
+      { id: 'W1', utility: 'Water & Sewer', provider: 'Example City', dueDate: D(2026, 1, 8), amount: 180, status: 'Paid' },
+      { id: 'W2', utility: 'Water & Sewer', provider: 'Example City', dueDate: D(2026, 4, 16), amount: 220, status: 'Paid' },
+      { id: 'W3', utility: 'Water & Sewer', provider: 'Example City', dueDate: D(2026, 7, 16), amount: 210, status: 'Paid' },
+      { id: 'W4', utility: 'Water & Sewer', provider: 'Example City', dueDate: D(2026, 10, 13), amount: 200, status: 'Paid' },
+      { id: 'G1', utility: 'Gas', provider: 'GasCo', dueDate: D(2026, 9, 3), amount: 30, status: 'Paid' },
+      { id: 'G2', utility: 'Gas', provider: 'GasCo', dueDate: D(2026, 10, 5), amount: 31, status: 'Paid' },
+      { id: 'G3', utility: 'Gas', provider: 'GasCo', dueDate: D(2026, 11, 3), amount: 33, status: 'Paid' } ];
+    const est = (y, m, today, k) => calendarMonth_(y, m - 1, { util: util }, today, {}).items.filter(i => i.key.indexOf('UTIL:' + k) === 0);
+    return { dec: est(2026, 12, D(2026, 12, 4), 'Water'), jan: est(2027, 1, D(2026, 12, 4), 'Water'), feb: est(2027, 2, D(2026, 12, 4), 'Water'),
+      apr: est(2027, 4, D(2026, 12, 4), 'Water'), janLate: est(2027, 1, D(2027, 1, 20), 'Water'), gasDec: est(2026, 12, D(2026, 12, 4), 'Gas'),
+      cyc: [calUtilCycle_(util.slice(0, 4)), calUtilCycle_(util.slice(4)), calUtilCycle_(util.slice(2, 4)),
+        calUtilCycle_(util.slice(0, 4).concat([{ dueDate: D(2026, 10, 20) }, { dueDate: D(2026, 4, 26) }]).sort((a, b) => a.dueDate - b.dueDate)),
+        calUtilCycle_([{ dueDate: D(2026, 1, 5) }, { dueDate: D(2026, 3, 5) }, { dueDate: D(2026, 6, 5) }])] };
+  })()`, ctx);
+  if (q.dec.length === 0 && q.feb.length === 0 && q.jan.length === 1 && q.jan[0].date === '2027-01-13' && q.jan[0].amount === 180 && /billed every 3 months/.test(q.jan[0].detail)
+    && q.apr.length === 1 && q.apr[0].date === '2027-04-13' && q.janLate.length === 1 && q.gasDec.length === 1 && q.cyc.join() === '3,1,1,3,1')
+    ok('calendar: a utility billed every three months (learnt from evenly spaced bills) is estimated only in the months it is due, still shown when its bill is a few days late; a correction in the same month is not a new bill; monthly bills, two bills, or uneven gaps stay monthly');
+  else bad('calendar utility cycle: ' + JSON.stringify(q));
+}
 /* calendar: a card paid off from the paychecks (2026-11-17): the balance is a bill on the next payday, payments
    already made are faded notes, the due date is a reminder; late Venmo childcare counts for the Friday before it */
 (function () {
@@ -1547,6 +1570,21 @@ if (/Children/.test(fsSh.getRange('A' + FINSUM.CHILD_BAR).getValue()) && /"Child
   })()`);
   if (JSON.stringify(v) === JSON.stringify([true, true, false, false, true])) ok('utilities in Fixed Costs: each utility counts its bill due in the same month last year (gas and electric change with the season), or its own 12-month average when it had none that month (water every other month)');
   else bad('utilities same month last year: ' + JSON.stringify(v));
+})();
+/* 2026-12-04: a utility billed every three months counts its year of bills spread by month in Fixed Costs, never a whole bill (fictional) */
+(function () {
+  const v = R(`(function () {
+    const D = (y, m, d) => new Date(y, m - 1, d);
+    const water = [D(2026, 1, 8), D(2026, 4, 16), D(2026, 7, 16), D(2026, 10, 13)].map((d, i) => ({ utility: 'Water & Sewer', dueDate: d, amount: [180, 220, 210, 200][i] }));
+    const gas = [{ utility: 'Gas', dueDate: D(2025, 12, 2), amount: 90 }, { utility: 'Gas', dueDate: D(2026, 1, 2), amount: 150 }];
+    const dec = utilitiesFixed_(water.concat(gas), D(2026, 12, 4)), jan = utilitiesFixed_(water.concat(gas), D(2027, 1, 4));
+    const dup = utilitiesFixed_(water.concat([{ utility: 'Water & Sewer', dueDate: D(2026, 10, 20), amount: 5 }]), D(2026, 12, 4));
+    return [dec.amount, jan.amount, dec.spread, dec.lastYear, dup.amount];
+  })()`);
+  const fsF = ss.getSheetByName(SHEETS.FINSUM) ? JSON.stringify(ss.allFormulas.filter(x => /bn>=3/.test(x.f)).length) : '0';
+  if (JSON.stringify(v) === JSON.stringify([157.5, 217.5, 1, true, 67.92]) && Number(fsF) > 0)
+    ok('utilities in Fixed Costs: water billed every three months counts its last 12 months of bills over 12 months ($810 ÷ 12 = $67.50) in a bill month and between bills alike, gas still uses the same month last year, a second row in one month is not a new bill month, and the Financial Summary formula does the same');
+  else bad('utilities billed every few months: ' + JSON.stringify(v) + ' formula hits ' + fsF);
 })();
 /* 2026-11-26 (option A): under each summary box, the names and the amounts are two cells with the same lines, so each amount sits beside its name */
 (function () {
