@@ -1,7 +1,8 @@
 # STATUS
 
 2026-12-04 (build 1.50.2): the bills calendar shows a utility billed every
-few months (water, quarterly) only in the months it is due.
+few months (water, quarterly) only in the months it is due, and Fixed Costs
+spreads its bills by month. Waiting for the owner's upgrade run.
 
 2026-12-03 (build 1.50.1): the AI snapshot shows how each fund is paid in
 (amount, how often, day, account), learnt from its transfers.

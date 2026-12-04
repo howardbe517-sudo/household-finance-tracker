@@ -544,10 +544,13 @@ function calWeekTotals_(items, gridStart, gridDays, today) {
 /**
  * How many months apart a utility's bills come, learnt from its bills (sorted oldest first). Pure. Monthly (1) unless
  * the last three or more bills are evenly spaced 2, 3, 4 or 6 months apart: each of the last (up to 3) gaps within
- * 20 days of that many months. A utility with only one or two bills, or uneven gaps (a missing month), stays monthly.
+ * 20 days of that many months. Bills due in the same month count once. A utility with only one or two bills, or uneven
+ * gaps (a missing month), stays monthly.
  */
 function calUtilCycle_(bills) {
-  const ds = (bills || []).map(u => u.dueDate).filter(calIsDate_);
+  // one date per month: a correction or a second row for the same bill must not read as a short gap (data review 2026-12-04)
+  const seen = {};
+  const ds = (bills || []).map(u => u.dueDate).filter(calIsDate_).filter(d => { const k = d.getFullYear() * 12 + d.getMonth(); return seen[k] ? false : (seen[k] = true); });
   if (ds.length < 3) return 1;
   const gaps = ds.slice(-4).map((d, i, a) => i ? calDaysBetween_(a[i - 1], d) : null).filter(g => g !== null);
   const months = Math.round(gaps.slice().sort((a, b) => a - b)[Math.floor((gaps.length - 1) / 2)] / 30.44);
