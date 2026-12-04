@@ -201,10 +201,10 @@
       line('Still owe', w.stillToPay, w.stillToPay > 0 ? 'due' : '') + '</div>';
   }
   function pick(ds) { sel = ds; tab = 'sel'; renderGrid(); renderList(); }
-  // Monday and Sunday of the week holding a yyyy-mm-dd date.
+  // Sunday and Saturday of the week holding a yyyy-mm-dd date.
   function weekOf(ds) {
-    var p = ds.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
-    return { mon: ymd(mon), sun: ymd(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6)), monDate: mon };
+    var p = ds.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), st = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+    return { start: ymd(st), end: ymd(new Date(st.getFullYear(), st.getMonth(), st.getDate() + 6)), startDate: st };
   }
   function itemHtml(it, idx) {
     var pay = it.kind === 'pay';
@@ -248,8 +248,8 @@
   }
   function renderList() {
     var wk = weekOf(sel || (data.today.slice(0, 7) === dateOf(1).slice(0, 7) ? data.today : dateOf(1)));
-    var isNow = data.today >= wk.mon && data.today <= wk.sun;
-    document.getElementById('tDay').textContent = isNow ? 'This week' : 'Week of ' + wk.monDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    var isNow = data.today >= wk.start && data.today <= wk.end;
+    document.getElementById('tDay').textContent = isNow ? 'This week' : 'Week of ' + wk.startDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     document.getElementById('tDay').className = tab === 'day' ? 'on' : '';
     document.getElementById('tSel').className = tab === 'sel' ? 'on' : '';
     document.getElementById('tSel').textContent = sel ? (function () { var q = sel.split('-'); return new Date(+q[0], +q[1] - 1, +q[2]).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); })() : 'Day';
@@ -263,7 +263,7 @@
       if (!anyDay) html += '<p class="muted">Nothing due or expected this day.</p>';
       else if (sel.slice(0, 7) !== dateOf(1).slice(0, 7)) html += '<p class="muted">This day is in another month; its amounts count in that month\'s totals.</p>';
     } else if (tab === 'day') {
-      var rows = all().map(function (it, i) { return { it: it, i: i }; }).filter(function (x) { return x.it.date >= wk.mon && x.it.date <= wk.sun; })
+      var rows = all().map(function (it, i) { return { it: it, i: i }; }).filter(function (x) { return x.it.date >= wk.start && x.it.date <= wk.end; })
         .sort(function (a, b) { return a.it.date < b.it.date ? -1 : a.it.date > b.it.date ? 1 : a.i - b.i; });
       var lastDay = '', other = false;
       rows.forEach(function (x) {

@@ -14,6 +14,15 @@
     `Spending.gs`.
   - **QA check:** `QA.gs` re-computes the week the same way.
   - **Start Here:** `Reference.gs` says the week starts on Sunday.
+- Data review, one must-fix item, fixed:
+  - The problem predates this change. In a month that starts mid-week, the
+    first week was clipped to the 1st but still counted 7 days, so Suggested
+    This Week overstated it by about 40% (December 2026: Dec 1–7 instead of
+    Dec 1–5).
+  - The week's Saturday now comes from its own Sunday.
+  - The QA re-computation had the same mistake. It is fixed too.
+- Smaller cleanups: renamed variables, `docs/BUILD_NOTES.md`, and the Start
+  Here label says the week start is fixed.
 - This replaces the Monday-to-Sunday week from the original specification and
   from 2026-11-17. No headers, tabs or named ranges change.
 - `SCHEMA_VERSION` 3.31 (formula change only). `BUILD_VERSION` 1.51.0.

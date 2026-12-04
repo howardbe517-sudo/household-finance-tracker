@@ -1178,12 +1178,12 @@ TABLES.PLAN = {
     { key: 'available', h: 'Amount Available', w: 115, fmt: C.cur, f: '=IF([@id]="","",N([@effectiveTarget])-[@flexSpent])' },
     { key: 'suggestedWeek', h: 'Suggested This Week', w: 125, fmt: C.cur,
       f: '=IF(OR([@id]="",[@month]<>DATE(YEAR(TODAY()),MONTH(TODAY()),1)),"",' +
-         'LET(ms,[@month],me,EOMONTH(ms,0),ws,MAX(TODAY()-WEEKDAY(TODAY(),1)+1,ms),we,MIN(ws+6,me),' +
+         'LET(ms,[@month],me,EOMONTH(ms,0),wsun,TODAY()-WEEKDAY(TODAY(),1)+1,ws,MAX(wsun,ms),we,MIN(wsun+6,me),' +
          'before,SUMIFS([TX.amount],[TX.date],">="&ms,[TX.date],"<"&ws,[TX.spendingType],"Flexible",[TX.type],"Expense",[TX.isDeleted],"<>TRUE")' +
          '-SUMIFS([TX.amount],[TX.date],">="&ms,[TX.date],"<"&ws,[TX.spendingType],"Flexible",[TX.type],"Refund",[TX.isDeleted],"<>TRUE")' +
          '+' + WAITING_SUM_TPL.replace('{from}', 'ms').replace('{to}', '(ws-1)') + ',' +
          'remaining,MAX(N([@effectiveTarget])-before,0),remaining*(we-ws+1)/(me-ws+1)))',
-      note: 'Changed in 3.23: what was spent before this week includes bank charges still waiting on Import Staging. 3.31: weeks run Sunday to Saturday.' },
+      note: 'Changed in 3.23: what was spent before this week includes bank charges still waiting on Import Staging. 3.31: weeks run Sunday to Saturday, and a first week clipped to the month start ends on its Saturday (it counted 7 days).' },
     { key: 'spentWeek', h: 'Spent This Week', w: 115, fmt: C.cur,
       f: '=IF(OR([@id]="",[@month]<>DATE(YEAR(TODAY()),MONTH(TODAY()),1)),"",' +
          'LET(ms,[@month],ws,MAX(TODAY()-WEEKDAY(TODAY(),1)+1,ms),' +

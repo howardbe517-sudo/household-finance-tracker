@@ -179,7 +179,7 @@ function buildSpending_() {
   sh.getRange('A' + SPEND.FLEX_BAR).setFormula('="Current Flexible Spending — "&TEXT(TODAY(),"mmmm yyyy")');
   const planMatch = 'MATCH(' + CUR_MONTH + ',[PLAN.month],0)';
   // weeks run Sunday to Saturday (the owner, 2026-12-04; Monday to Sunday before)
-  const monday = 'TODAY()-WEEKDAY(TODAY(),1)+1', weekEnd = 'MIN(TODAY()-WEEKDAY(TODAY(),1)+7,EOMONTH(TODAY(),0))';
+  const weekStart = 'TODAY()-WEEKDAY(TODAY(),1)+1', weekEnd = 'MIN(TODAY()-WEEKDAY(TODAY(),1)+7,EOMONTH(TODAY(),0))';
   const flex = [
     { cols: ['A', 'B'], names: 'A:A', amounts: 'B:B', label: 'Amount Available This Month', f: F('=IFERROR(INDEX([PLAN.available],' + planMatch + '),"No plan row")'),
       // how the flexible figure is reached, one step per line (it was a line of its own under the cards); when the target is set by
@@ -187,10 +187,10 @@ function buildSpending_() {
       namesF: F('=IFERROR(LET(pm,' + planMatch + ',adj,N(INDEX([PLAN.incomeAdjustment],pm)),hand,N(INDEX([PLAN.target],pm))>0,"Take-home (expected"&IF(adj<>0,", incl. adjustment","")&")"&CHAR(10)&"− Bills"&CHAR(10)&"− Debt payments"&CHAR(10)&"− Planned savings"&CHAR(10)&IF(hand,"= Automatic target"&CHAR(10)&"Target set by hand instead","= Flexible target")&CHAR(10)&"− Flexible spent so far"&IF(ROUND(' + WAIT(CUR_MONTH) + ',2)>0,CHAR(10)&"~incl. "&TEXT(' + WAIT(CUR_MONTH) + ',"$#,##0")&" not categorized yet","")),"~Add a row for this month on Monthly Plan")'),
       amountsF: F('=IFERROR(LET(pm,' + planMatch + ',ei,INDEX([PLAN.expectedIncome],pm)+N(INDEX([PLAN.incomeAdjustment],pm)),b,INDEX([PLAN.bills],pm),dp,INDEX([PLAN.debtPayments],pm),ps,INDEX([PLAN.plannedSavings],pm),hand,N(INDEX([PLAN.target],pm))>0,TEXT(ei,"$#,##0")&CHAR(10)&TEXT(b,"$#,##0")&CHAR(10)&TEXT(dp,"$#,##0")&CHAR(10)&TEXT(ps,"$#,##0")&CHAR(10)&IF(hand,TEXT(ei-b-dp-ps,"$#,##0")&CHAR(10),"")&TEXT(INDEX([PLAN.effectiveTarget],pm),"$#,##0")&CHAR(10)&TEXT(INDEX([PLAN.flexSpent],pm),"$#,##0")&IF(ROUND(' + WAIT(CUR_MONTH) + ',2)>0,CHAR(10)&"","")),"")') },
     { cols: ['C', 'E'], names: 'C:D', amounts: 'E:E', label: 'Suggested This Week', f: F('=IFERROR(INDEX([PLAN.suggestedWeek],' + planMatch + '),"No plan row")'),
-      namesF: '="Week"&CHAR(10)&"Counts"', amountsF: '=TEXT(' + monday + ',"mmm d")&" – "&TEXT(' + weekEnd + ',"mmm d")&CHAR(10)&"Flexible only"' },
+      namesF: '="Week"&CHAR(10)&"Counts"', amountsF: '=TEXT(' + weekStart + ',"mmm d")&" – "&TEXT(' + weekEnd + ',"mmm d")&CHAR(10)&"Flexible only"' },
     { cols: ['F', 'I'], names: 'F:H', amounts: 'I:I', label: 'Spent This Week', f: F('=IFERROR(INDEX([PLAN.spentWeek],' + planMatch + '),"No plan row")'),
       namesF: '="Week so far, from"&CHAR(10)&"Counts"&CHAR(10)&"Includes not categorized yet"',
-      amountsF: F('=TEXT(' + monday + ',"ddd mmm d")&CHAR(10)&"Flexible only"&CHAR(10)&TEXT(' + waitingSpendExpr_('MAX(' + monday + ',' + CUR_MONTH + ')', 'TODAY()') + ',"$#,##0")') },
+      amountsF: F('=TEXT(' + weekStart + ',"ddd mmm d")&CHAR(10)&"Flexible only"&CHAR(10)&TEXT(' + waitingSpendExpr_('MAX(' + weekStart + ',' + CUR_MONTH + ')', 'TODAY()') + ',"$#,##0")') },
   ];
   flex.forEach(b => {
     mergePut(b.cols[0] + SPEND.FLEX_LABEL + ':' + b.cols[1] + SPEND.FLEX_LABEL, b.label).setBackground(COLORS.PALE_BLUE).setFontSize(11).setFontWeight('bold').setHorizontalAlignment('center');

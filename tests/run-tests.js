@@ -673,6 +673,13 @@ if (/Children/.test(fsSh.getRange('A' + FINSUM.CHILD_BAR).getValue()) && /"Child
     ok('calendar: a utility billed every three months (learnt from evenly spaced bills) is estimated only in the months it is due, still shown when its bill is a few days late; a correction in the same month is not a new bill; every two months needs four bills (three could be a monthly bill with gaps); monthly bills, two bills, or uneven gaps stay monthly');
   else bad('calendar utility cycle: ' + JSON.stringify(q));
 }
+/* 2026-12-04: weeks run Sunday to Saturday, and a first week clipped to the month start ends on its own Saturday */
+{
+  const sw = TABLES.PLAN.columns.filter(c => c.key === 'suggestedWeek')[0].f, sp = TABLES.PLAN.columns.filter(c => c.key === 'spentWeek')[0].f;
+  if (/wsun,TODAY\(\)-WEEKDAY\(TODAY\(\),1\)\+1,ws,MAX\(wsun,ms\),we,MIN\(wsun\+6,me\)/.test(sw) && /WEEKDAY\(TODAY\(\),1\)/.test(sp) && !/WEEKDAY\([^)]*\),2\)/.test(sw + sp))
+    ok('weekly guidance: weeks start on Sunday, and the first week of a month that starts mid-week ends on its Saturday (Dec 1–5 is 5 days, not Dec 1–7)');
+  else bad('weekly guidance formula: ' + sw.slice(0, 200));
+}
 /* calendar: a card paid off from the paychecks (2026-11-17): the balance is a bill on the next payday, payments
    already made are faded notes, the due date is a reminder; late Venmo childcare counts for the Friday before it */
 (function () {

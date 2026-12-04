@@ -145,9 +145,11 @@ function qaReport_() {
       const ms = monthStart_(today);
       const me = new Date(today.getFullYear(), today.getMonth() + 1, 0);
       const dow = today.getDay(); // Sunday=0: weeks run Sunday to Saturday (2026-12-04)
-      let ws = new Date(today.getFullYear(), today.getMonth(), today.getDate() - dow);
-      if (ws < ms) ws = ms;
-      const we = new Date(Math.min(ws.getTime() + 6 * 86400000, me.getTime()));
+      // the week's Saturday comes from its own Sunday, not from the month start it may be clipped to (data review 2026-12-04)
+      const ws0 = new Date(today.getFullYear(), today.getMonth(), today.getDate() - dow);
+      const ws = ws0 < ms ? ms : ws0;
+      const sat = new Date(ws0.getFullYear(), ws0.getMonth(), ws0.getDate() + 6);
+      const we = sat < me ? sat : me;
       const inRange = (t, a, b) => t.date instanceof Date && t.date >= a && t.date <= b;
       const dayBefore = new Date(ws.getTime() - 86400000);
       const before = sumWhere(live, t => isFlexExp(t) && inRange(t, ms, dayBefore), 'amount') - sumWhere(live, t => isFlexRef(t) && inRange(t, ms, dayBefore), 'amount') + (ws > ms ? waitIn(ms, dayBefore) : 0);
