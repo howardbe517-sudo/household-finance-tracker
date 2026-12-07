@@ -1,5 +1,10 @@
 # STATUS
 
+2026-12-07 (build 1.52.0, schema 3.32): debts with no linked account go
+down with each recorded Debt Payment once Original Balance As Of is filled
+in. Waiting for the owner's upgrade run (covers 1.50.2 to 1.52.0); then
+Claude fills the date for the tax plan and the second student loan.
+
 2026-12-07 (build 1.51.1): Personal / Crafts added to the category list.
 Already added in the Sheet; the upgrade run still waiting (covers 1.50.2 to
 1.51.1) keeps it. Other work that day was in the Sheet only (no code).

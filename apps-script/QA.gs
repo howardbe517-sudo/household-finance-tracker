@@ -254,8 +254,14 @@ function qaReport_() {
     const acc = d.linkedAccount ? accById[d.linkedAccount] : null;
     const qDate = rows.length ? rows[0].quarterEnd : null;
     const liveOk = acc && acc.currentBalance !== '' && acc.currentBalance !== null && (!qDate || (acc.lastUpdated instanceof Date && acc.lastUpdated >= qDate));
-    const exp = liveOk ? Number(acc.currentBalance) : (rows.length ? Number(rows[0].endingBalance || 0) : Number(d.originalBalance || 0));
-    const src = liveOk ? 'live balance of ' + acc.id : (rows.length ? 'review ' + mk(rows[0].quarterEnd) : 'original balance (no review yet)');
+    let exp = liveOk ? Number(acc.currentBalance) : (rows.length ? Number(rows[0].endingBalance || 0) : Number(d.originalBalance || 0));
+    let src = liveOk ? 'live balance of ' + acc.id : (rows.length ? 'review ' + mk(rows[0].quarterEnd) : 'original balance (no review yet)');
+    if (!liveOk && d.balanceDate instanceof Date) { // 3.32: payments since Original Balance As Of (or a newer review) lower it
+      const useQ = !!qDate && qDate >= d.balanceDate;
+      const pd = debtPaydown_(useQ ? Number(rows[0].endingBalance || 0) : Number(d.originalBalance || 0), useQ ? qDate : d.balanceDate, d, live, today);
+      exp = pd.bal;
+      src = (useQ ? 'review ' + mk(qDate) : 'original balance') + ' less ' + pd.count + ' payment(s) since, with ' + money(pd.interest) + ' interest';
+    }
     if (!near(d.latestBalance, exp)) fail('Debt ' + d.id + ': Latest Balance ' + money(d.latestBalance) + ' ≠ ' + money(exp) + ' (' + src + ')');
     else pass('Debt ' + d.id + ' ' + d.name + ': latest balance ' + money(exp) + ' from ' + src);
     if (d.pslfOfficial !== '' && d.pslfOfficial !== null && d.pslfOfficial !== undefined) {

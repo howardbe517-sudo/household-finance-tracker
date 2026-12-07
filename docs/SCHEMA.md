@@ -1,6 +1,6 @@
 # Data Dictionary — Household Finance Tracker
 
-Schema version **3.31-weeks-sunday-2026-12-04**. Generated from `apps-script/Config.gs` by `scripts/gen-schema.js` — do not edit by hand.
+Schema version **3.32-debt-paydown-2026-12-07**. Generated from `apps-script/Config.gs` by `scripts/gen-schema.js` — do not edit by hand.
 
 Conventions: one record per row; stable IDs in column A; months stored as first-of-month dates; no merged cells inside raw tables; financial rows are soft-deleted (`Is Deleted`), never removed. Formula templates below use `[@key]` (same row), `[@@key]` (same column, open range) and `[TABLE.key]` (another table's column, open range) — see `Config.gs`.
 
@@ -24,7 +24,7 @@ Conventions: one record per row; stable IDs in column A; months stored as first-
 | GROC | Grocery Items | 4 | 5 | 3004 | GI-000001 | 22 | no |
 | RECEIPTS | Receipts | 4 | 5 | 1004 | RCP-0001 | 19 | no |
 | FUNDS | Savings & Reserves | 4 | 5 | 54 | FUND-001 | 16 | yes |
-| DEBTS | Debts | 7 | 8 | 57 | DEBT-001 | 29 | yes |
+| DEBTS | Debts | 7 | 8 | 57 | DEBT-001 | 30 | yes |
 | MEDBILLS | Medical Bills | 17 | 18 | 217 | MED-001 | 22 | yes |
 | QDR | Quarterly Debt Review | 4 | 5 | 404 | QDR-2026Q3-DEBT-001 | 11 | yes |
 | CREDIT | Credit Scores | 4 | 5 | 304 | CS-20261107-B-001 | 8 | yes |
@@ -427,7 +427,7 @@ Named range `TBL_FUNDS` covers the header row through the last formula row.
 
 ## Debts (`DEBTS`)
 
-One row per debt. Latest Balance comes from the linked account's nightly balance when there is one, else the newest Quarterly Debt Review, else Original Balance. For linked cards and loans the bank feed also fills the rate, minimum payment, due day and next due date. PSLF: type the official count from studentaid.gov now and then; the tracker counts payments since.
+One row per debt. Latest Balance comes from the linked account's nightly balance when there is one, else the newest Quarterly Debt Review, else Original Balance. With Original Balance As Of filled, the debt payments recorded since then lower it (interest at the APR added). For linked cards and loans the bank feed also fills the rate, minimum payment, due day and next due date. PSLF: type the official count from studentaid.gov now and then; the tracker counts payments since.
 
 Named range `TBL_DEBTS` covers the header row through the last formula row.
 
@@ -442,8 +442,8 @@ Named range `TBL_DEBTS` covers the header row through the last formula row.
 | G | Interest Rate (APR) | `apr` | percent | input |  |
 | H | Minimum Payment | `minPayment` | currency | input |  |
 | I | Due Day | `dueDay` | integer | input |  |
-| J | Latest Balance | `latestBalance` | currency | calculated | `=IF([@id]="","",LET(q,MAXIFS([QDR.quarterEnd],[QDR.debtId],[@id]),ab,IFERROR(INDEX([ACCOUNTS.currentBalance],MATCH([@linkedAccount],[ACCOUNTS.id],0)),""),ad,…` — Changed in 3.1: when the debt is linked to an account whose balance is newer than the last quarterly review (e.g. a card or loan synced by the bank feed), that live balance is shown; otherwise the latest review; otherwise the original balance. |
-| K | Balance As Of | `balanceAsOf` | date | calculated | `=IF([@id]="","",LET(q,MAXIFS([QDR.quarterEnd],[QDR.debtId],[@id]),ab,IFERROR(INDEX([ACCOUNTS.currentBalance],MATCH([@linkedAccount],[ACCOUNTS.id],0)),""),ad,…` — Date of the balance shown: the linked account's Last Updated, or the review's Quarter End. |
+| J | Latest Balance | `latestBalance` | currency | calculated | `=IF([@id]="","",LET(q,MAXIFS([QDR.quarterEnd],[QDR.debtId],[@id]),ab,IFERROR(INDEX([ACCOUNTS.currentBalance],MATCH([@linkedAccount],[ACCOUNTS.id],0)),""),ad,…` — Changed in 3.1: when the debt is linked to an account whose balance is newer than the last quarterly review (e.g. a card or loan synced by the bank feed), that live balance is shown; otherwise the latest review; otherwise the original balance. Changed in 3.32 (the owner, 2026-12-07: a debt's balance should always follow its payments): when Original Balance As Of is filled, the Debt Payments recorded after that date (or after a newer quarterly review) lower the balance, plus simple interest on the starting balance at the APR up to the last of those payments (an estimate; rough when an interest pause began or ended after the start date, since the pause is judged as of today). Same rule in debtPaydown_ (Tables.gs). |
+| K | Balance As Of | `balanceAsOf` | date | calculated | `=IF([@id]="","",LET(q,MAXIFS([QDR.quarterEnd],[QDR.debtId],[@id]),ab,IFERROR(INDEX([ACCOUNTS.currentBalance],MATCH([@linkedAccount],[ACCOUNTS.id],0)),""),ad,…` — Date of the balance shown: the linked account's Last Updated, or the review's Quarter End. From 3.32, for a debt with Original Balance As Of: the date of the last payment counted, or that date (or the newer review) when none has been made since. |
 | L | Target Payoff Date | `targetPayoff` | date | input (date) |  |
 | M | Linked Account ID | `linkedAccount` | text | dropdown: Accounts IDs |  |
 | N | Notes | `notes` | text | input |  |
@@ -462,6 +462,7 @@ Named range `TBL_DEBTS` covers the header row through the last formula row.
 | AA | Interest Paused? | `interestPaused` | text | checkbox | Added in 3.3: tick while a debt is in forbearance, a 0% period or any relief that stops interest. The estimated interest for the row drops to 0 (the band and the AI snapshot follow), the rate shows as "Paused · 6.0%"; the balance and payments are unaffected. |
 | AB | Paused Until | `pausedUntil` | date | input (date) | Added in 3.3: optional end date of the pause. After it passes, interest counts again by itself; leave blank for an open-ended pause. |
 | AC | Planned Extra Payment | `plannedExtra` | currency | input | Added in 3.8: extra paid toward this debt each month on top of the minimum, set from Finance Tracker → Payoff planner… (or typed here). The Monthly Plan subtracts it with the debt payments. |
+| AD | Original Balance As Of | `balanceDate` | date | input (date) | Added in 3.32 (the owner, 2026-12-07): for a debt the bank feed does not follow (a tax plan, a student loan paid by transfer), the date Original Balance was true. For loans, not cards (only payments are counted, not new purchases). Every Debt Payment recorded after it lowers Latest Balance, plus simple interest on the starting balance at the APR up to the last payment (an estimate; rough when an interest pause began or ended after this date). A newer Quarterly Debt Review takes over as the starting point. Leave blank to keep Original Balance as typed. |
 
 ## Medical Bills (`MEDBILLS`)
 

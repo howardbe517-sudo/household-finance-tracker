@@ -41,7 +41,7 @@ the App Setup tab; both are generated from `Config.gs`.
 | Monthly Plan | One flexible target per month, Sunday–Saturday guidance | 4 | Weekly columns calculate for the current month only |
 | Monthly Summary | Calculated monthly results, read-only | 4 | Month list is one array formula; warning-only protection |
 | Savings & Reserves | Funds fed by Savings transactions | 4 | |
-| Debts | Master debt table with estimated interest | 7 | KPI band rows 4–5 (Household Debt · Student Loans · All Debt …); Latest Balance from Quarterly Debt Review; Debt Group column keeps student loans separate |
+| Debts | Master debt table with estimated interest | 7 | KPI band rows 4–5 (Household Debt · Student Loans · All Debt …); Latest Balance from the linked account, Quarterly Debt Review or Original Balance; with Original Balance As Of filled (3.32), the Debt Payments recorded since lower it (`debtPaydown_` in `Tables.gs` mirrors the formula); Debt Group column keeps student loans separate |
 | Quarterly Debt Review | Quarterly balance snapshots | 4 | |
 | Net Worth Snapshots | History + live tracked-net-worth helper | 4 | Helper in columns M:N |
 | Accounts | Bank, card, investment, retirement, asset accounts | 4 | ACC-006…ACC-013 are the real accounts; 3.1 adds External Account ID, Connection ID, Import Transactions?, Last Synced |

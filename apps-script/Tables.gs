@@ -353,6 +353,32 @@ CF_BUILDERS.GOALPLAN = (sh, def) => {
  *   fundCurrent  that fund's Current Amount, or null likewise
  * Returns { current, left, progress }: each '' where the Sheet shows a blank.
  */
+/**
+ * A debt's balance after its recorded payments (3.32, the owner 2026-12-07: "the balance should always be updated with
+ * payments"), the same rule as the Debts tab's Latest Balance formula once Original Balance As Of is filled. Pure.
+ *   base     the balance at `start` (Original Balance, or the newer Quarterly Debt Review's ending balance)
+ *   start    the date that balance was true
+ *   debt     the Debts row ({ id, apr, interestPaused, pausedUntil })
+ *   txs      transactions; only this debt's Debt Payment rows after `start` that are not deleted count
+ *   today    for whether an interest pause is still on
+ * Interest at the APR is simple interest on `base` from `start` to the last payment counted (none before the first
+ * payment), so the figure matches a statement right after a payment. Returns { bal, asOf, paid, interest, count }.
+ */
+function debtPaydown_(base, start, debt, txs, today) {
+  const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const s0 = day(start);
+  const pays = (txs || []).filter(t => t.debtId === debt.id && t.type === 'Debt Payment' && t.isDeleted !== true && t.date instanceof Date && day(t.date) > s0);
+  const paid = pays.reduce((a, t) => a + Number(t.amount || 0), 0);
+  const last = pays.reduce((m, t) => (!m || day(t.date) > m ? day(t.date) : m), null);
+  const t0 = day(today || new Date());
+  const paused = debt.interestPaused === true && (!(debt.pausedUntil instanceof Date) || day(debt.pausedUntil) >= t0);
+  const rate = paused ? 0 : Number(debt.apr || 0);
+  const days = last ? Math.round((last - s0) / 86400000) : 0;
+  const interest = Number(base || 0) * rate * days / 365;
+  const bal = Math.max(0, Math.round((Number(base || 0) + interest - paid) * 100) / 100);
+  return { bal, asOf: last || s0, paid, interest, count: pays.length };
+}
+
 /** The balance a goal reads from its debt: null (shown blank) when the debt has no balance yet, i.e. Latest Balance is blank, or zero with no "as of" date. Pure. */
 function goalDebtBalance_(d) {
   if (!d || d.latestBalance === '' || d.latestBalance === null || d.latestBalance === undefined) return null;
