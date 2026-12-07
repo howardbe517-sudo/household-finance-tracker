@@ -1,5 +1,9 @@
 # STATUS
 
+2026-12-07 (build 1.51.1): Personal / Crafts added to the category list.
+Already added in the Sheet; the upgrade run still waiting (covers 1.50.2 to
+1.51.1) keeps it. Other work that day was in the Sheet only (no code).
+
 2026-12-04 (build 1.51.0, schema 3.31): weeks start on Sunday everywhere
 (calendar and Spending tab). Waiting for the owner's upgrade run, which also
 covers 1.50.2 and 1.50.3.
