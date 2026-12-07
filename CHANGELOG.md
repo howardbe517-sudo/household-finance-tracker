@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 2026-12-07 — Import rules can match by amount
+- Why (the owner): a Venmo payment of the usual childcare amount is always
+  the nanny, but Venmo payments of other amounts are not, so a rule on the
+  wording alone cannot tell them apart.
+- What changed: Import Rules gains two optional columns at the end,
+  **Amount From** and **Amount To** (appended by the upgrade). When either
+  is filled, the rule matches only a charge of that size (sign ignored) and
+  wins over a rule with the same wording and no amounts. Blank keeps the
+  old behavior. `Import.gs` (`ruleMatches_`, `ruleAmountOk_`, `findRule_`
+  scoring); `QA.gs` flags a rule whose From is above its To.
+- Schema 3.33, `BUILD_VERSION` 1.53.0. Columns appended only.
+- Files changed in `apps-script/`: `Config.gs`, `Import.gs`, `QA.gs`.
+- To do in the Sheet: the same **Upgrade workbook (keeps data)** run as
+  1.52.0; then Claude adds the Venmo rule with its amount range.
+- Data review: not needed (it changes which rule fills in an imported row,
+  not any calculation or display).
+- Tested: Node mock (new test with fictional rules), safety check.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-12-07 — Debts the bank feed does not follow go down with each payment
 - Why (the owner): a debt's balance should always follow its payments. Debts
   with no linked account (a tax payment plan, a student loan paid by

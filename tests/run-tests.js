@@ -59,7 +59,7 @@ if (names.length === 39 && JSON.stringify(names.filter(n => n !== 'Reminders' &&
     ok('16 background tabs (raw, calculated and setup tables) are hidden after a build; Show all tabs brings them back and is remembered; Show everyday tabs only hides them again; the tabs the owner works in stay visible');
   else bad('tab visibility: ' + JSON.stringify([after, shown, prop1, still, again]));
 })();
-const expectCols = { TX: 32, INCOME: 19, CATS: 8, ACCOUNTS: 19, STAGING: 28, LOG: 10, BUDGET: 8, PLAN: 15, SUMMARY: 15, FUNDS: 16, RECUR: 20, RULES: 17, CONN: 13, DEBTS: 30, EXPECT: 19, FUNDS: 16 };
+const expectCols = { TX: 32, INCOME: 19, CATS: 8, ACCOUNTS: 19, STAGING: 28, LOG: 10, BUDGET: 8, PLAN: 15, SUMMARY: 15, FUNDS: 16, RECUR: 20, RULES: 19, CONN: 13, DEBTS: 30, EXPECT: 19, FUNDS: 16 };
 const handoffFirst = { ACCOUNTS: ['Account ID', 'Account Name', 'Institution', 'Account Type', 'Owner', 'Include in Net Worth?', 'Starting Balance', 'Current Balance', 'Last Updated', 'Notes'],
   STAGING: ['Import ID', 'Provider', 'External Transaction ID', 'Account ID', 'Date', 'Raw Description', 'Amount', 'Pending?', 'Suggested Category', 'Suggested Subcategory', 'Suggested Spending Type', 'Fingerprint', 'Reviewed?', 'Duplicate?', 'Imported Transaction ID', 'Notes'] };
 Object.keys(handoffFirst).forEach(k => { const hs = TABLES[k].columns.map(c => c.h); handoffFirst[k].forEach((h, i) => { if (hs[i] !== h) bad(`${TABLES[k].sheet} column ${colLetter(i + 1)} should still be "${h}" (handoff order), got "${hs[i]}"`); }); });
@@ -207,6 +207,18 @@ const c1 = R(`classifyRow_({ importId:'T1', accountId:'ACC-001', rawDescription:
 if (c1.ruleId === 'RULE-001' && c1.status === 'Ready' && c1.autoImport && c1.suggestedCategory === 'Housing' && c1.suggestedSubcategory === 'Electric') ok('rule match: utility bill → Housing/Electric, auto-import'); else bad('classifyRow_ utility: ' + JSON.stringify(c1));
 const c2 = R(`classifyRow_({ importId:'T2', accountId:'ACC-003', rawDescription:'SOMETHING NEW', merchantName:'', amount:-12 }, importContext_())`);
 if (!c2.ruleId && c2.status === 'Needs Review' && c2.suggestedType === 'Refund' && !c2.suggestedCategory) ok('no rule: card credit → Refund, Needs Review, category left blank'); else bad('classifyRow_ unknown: ' + JSON.stringify(c2));
+// 3.33: a rule can be limited to an amount range (fictional rules)
+(function () {
+  const rules = `[
+    { id:'RULE-A', pattern:'VENMO', matchType:'Contains', accountId:'ACC-001', type:'Expense', category:'Childcare', subcategory:'Nanny', spendingType:'Fixed', autoImport:true, active:true, amountMin:150, amountMax:250 },
+    { id:'RULE-B', pattern:'VENMO', matchType:'Contains', accountId:'ACC-001', type:'Transfer', active:true, amountMin:'', amountMax:'' }]`;
+  const cl = (amt) => R(`classifyRow_({ importId:'V', accountId:'ACC-001', rawDescription:'Venmo', merchantName:'', amount:${amt} }, { rules: ${rules}, accountsById: {} })`);
+  const inR = cl(212.40), low = cl(60.10), edge = cl(250), high = cl(250.02);
+  const only = R(`classifyRow_({ importId:'V', accountId:'ACC-001', rawDescription:'Venmo', merchantName:'', amount:40 }, { rules: [${rules}][0].slice(0,1), accountsById: {} })`);
+  if (inR.ruleId === 'RULE-A' && inR.suggestedSubcategory === 'Nanny' && inR.autoImport && low.ruleId === 'RULE-B' && edge.ruleId === 'RULE-A' && high.ruleId === 'RULE-B' && !only.ruleId && only.status === 'Needs Review')
+    ok('rule amount range: a payment-app charge inside the range takes the childcare rule (ends included), other amounts fall to the plain rule or wait for review');
+  else bad('rule amount range: ' + JSON.stringify([inR.ruleId, low.ruleId, edge.ruleId, high.ruleId, only.ruleId]));
+})();
 const cSnack = R(`classifyRow_({ importId:'T6', accountId:'ACC-001', rawDescription:'SAMPLE FUEL STATION 22', merchantName:'', amount:4.29 }, importContext_())`);
 if (cSnack.ruleId === 'RULE-004' && cSnack.suggestedCategory === 'Food' && cSnack.suggestedSubcategory === 'Snacks' && cSnack.suggestedSpendingType === 'Flexible') ok('gas station under $20 → Food / Snacks'); else bad('classifyRow_ fuel snack: ' + JSON.stringify(cSnack));
 const cHold = R(`classifyRow_({ importId:'T7', accountId:'ACC-001', rawDescription:'SAMPLE FUEL STATION 22', merchantName:'', amount:1 }, importContext_())`);
