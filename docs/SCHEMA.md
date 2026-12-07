@@ -857,6 +857,7 @@ Derived lists (formula-driven from the taxonomy): `LIST_ALL_CATEGORIES`, `LIST_E
 | Personal | Personal Care | Need | Variable | Flexible |
 | Personal | Subscriptions | Want | Fixed | Fixed |
 | Personal | Hobbies | Want | Variable | Flexible |
+| Personal | Crafts | Want | Variable | Flexible |
 | Personal | Education & Courses | Want | Variable | Flexible |
 | Personal | Spending Money | Want | Variable | Flexible |
 | Personal | Cash & ATM | Want | Variable | Flexible |

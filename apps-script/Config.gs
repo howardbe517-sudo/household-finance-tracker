@@ -16,7 +16,7 @@
 const HFT = {
   TITLE: 'Household Finance Tracker',
   SCHEMA_VERSION: '3.31-weeks-sunday-2026-12-04',
-  BUILD_VERSION: '1.51.0',
+  BUILD_VERSION: '1.51.1',
   REPO_URL: 'https://github.com/howardbe517-sudo/household-finance-tracker',
   PERSONS: ['Ben', 'Valerie'],
   SAMPLE_TAG: 'SAMPLE',
@@ -272,6 +272,8 @@ const TAXONOMY = [
   ['Personal', 'Personal Care', 'Need', 'Variable', 'Flexible'],
   ['Personal', 'Subscriptions', 'Want', 'Fixed', 'Fixed'],
   ['Personal', 'Hobbies', 'Want', 'Variable', 'Flexible'],
+  // 2026-12-07 (the owner): Michaels purchases are crafting, tracked apart from other hobbies (RULE-043 pre-fills it).
+  ['Personal', 'Crafts', 'Want', 'Variable', 'Flexible'],
   ['Personal', 'Education & Courses', 'Want', 'Variable', 'Flexible'],
   ['Personal', 'Spending Money', 'Want', 'Variable', 'Flexible'],
   ['Personal', 'Cash & ATM', 'Want', 'Variable', 'Flexible'],

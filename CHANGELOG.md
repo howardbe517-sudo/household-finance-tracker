@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## 2026-12-07 — New subcategory: Personal / Crafts
+- Why (the owner): Michaels purchases are crafting and should have their own
+  category, apart from other hobbies.
+- What changed: `Config.gs` adds Personal / Crafts (Want, Flexible) to the
+  category list, so the upgrade keeps it active. Without it in the list, the
+  upgrade would switch off a subcategory added only in the Sheet.
+- Already done in the Sheet by Claude (no step needed): the Crafts row on
+  the Categories tab (SUB-0709), the Michaels import rule now pre-fills
+  Crafts, and the earlier Michaels charge moved from Hobbies to Crafts.
+- `BUILD_VERSION` 1.51.1. No schema, header or tab change.
+- Files changed in `apps-script/`: `Config.gs`.
+- To do in the Sheet: nothing new. The next **Upgrade workbook (keeps
+  data)** run finds Crafts already there and leaves it alone.
+- Tested: Node mock, safety check. No calculation changes, so no data review.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-12-04 — Weeks start on Sunday
 - Why (the owner): "why does my calendar start from Monday instead of
   Sunday". They chose Sunday for every weekly figure, so the calendar and the
