@@ -15,8 +15,8 @@
 
 const HFT = {
   TITLE: 'Household Finance Tracker',
-  SCHEMA_VERSION: '3.32-debt-paydown-2026-12-07',
-  BUILD_VERSION: '1.52.0',
+  SCHEMA_VERSION: '3.33-rule-amounts-2026-12-07',
+  BUILD_VERSION: '1.53.0',
   REPO_URL: 'https://github.com/howardbe517-sudo/household-finance-tracker',
   PERSONS: ['Ben', 'Valerie'],
   SAMPLE_TAG: 'SAMPLE',
@@ -1110,6 +1110,9 @@ TABLES.RULES = {
     { key: 'matches', h: 'Matches', w: 80, fmt: C.int, f: '=IF([@id]="","",COUNTIF([STAGING.ruleId],[@id]))' },
     { key: 'createdAt', h: 'Created At', w: 130, fmt: C.dt },
     { key: 'notes', h: 'Notes', w: 220 },
+    { key: 'amountMin', h: 'Amount From', w: 100, fmt: C.cur,
+      note: 'Added in 3.33 (the owner, 2026-12-07: one payment app is used for childcare at a usual amount and for other things at other amounts): optional. With Amount From and/or Amount To filled, the rule matches only a charge of that size (the amount without its sign, so a refund of the same size matches too), and it wins over a rule with the same wording and no amounts. Leave both blank to match any amount.' },
+    { key: 'amountMax', h: 'Amount To', w: 100, fmt: C.cur, note: 'Added in 3.33: optional upper end of the amount range (see Amount From).' },
   ],
 };
 

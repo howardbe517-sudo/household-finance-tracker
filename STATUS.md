@@ -1,5 +1,10 @@
 # STATUS
 
+2026-12-07 (build 1.53.0, schema 3.33): Import Rules can be limited to an
+amount range (Amount From / Amount To). After the owner's upgrade run
+(covers 1.50.2 to 1.53.0), Claude adds the childcare Venmo rule and fills
+the two Debts dates.
+
 2026-12-07 (build 1.52.0, schema 3.32): debts with no linked account go
 down with each recorded Debt Payment once Original Balance As Of is filled
 in. Waiting for the owner's upgrade run (covers 1.50.2 to 1.52.0); then

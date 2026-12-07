@@ -1,6 +1,6 @@
 # Data Dictionary — Household Finance Tracker
 
-Schema version **3.32-debt-paydown-2026-12-07**. Generated from `apps-script/Config.gs` by `scripts/gen-schema.js` — do not edit by hand.
+Schema version **3.33-rule-amounts-2026-12-07**. Generated from `apps-script/Config.gs` by `scripts/gen-schema.js` — do not edit by hand.
 
 Conventions: one record per row; stable IDs in column A; months stored as first-of-month dates; no merged cells inside raw tables; financial rows are soft-deleted (`Is Deleted`), never removed. Formula templates below use `[@key]` (same row), `[@@key]` (same column, open range) and `[TABLE.key]` (another table's column, open range) — see `Config.gs`.
 
@@ -29,7 +29,7 @@ Conventions: one record per row; stable IDs in column A; months stored as first-
 | QDR | Quarterly Debt Review | 4 | 5 | 404 | QDR-2026Q3-DEBT-001 | 11 | yes |
 | CREDIT | Credit Scores | 4 | 5 | 304 | CS-20261107-B-001 | 8 | yes |
 | STAGING | Import Staging | 4 | 5 | 1004 | IMP-000001 | 28 | no |
-| RULES | Import Rules | 4 | 5 | 204 | RULE-001 | 17 | yes |
+| RULES | Import Rules | 4 | 5 | 204 | RULE-001 | 19 | yes |
 | CONN | Connections | 4 | 5 | 54 | CONN-001 | 13 | yes |
 | LOG | Change Log | 4 | 5 | 1004 | CHG-20261107-153000-a1b2 | 10 | no |
 | BUDGET | Monthly Budget | 4 | 5 | 504 | BUD-202611-HOUS | 8 | yes |
@@ -594,6 +594,8 @@ Named range `TBL_RULES` covers the header row through the last formula row.
 | O | Matches | `matches` | integer | calculated | `=IF([@id]="","",COUNTIF([STAGING.ruleId],[@id]))` |
 | P | Created At | `createdAt` | datetime | input |  |
 | Q | Notes | `notes` | text | input |  |
+| R | Amount From | `amountMin` | currency | input | Added in 3.33 (the owner, 2026-12-07: one payment app is used for childcare at a usual amount and for other things at other amounts): optional. With Amount From and/or Amount To filled, the rule matches only a charge of that size (the amount without its sign, so a refund of the same size matches too), and it wins over a rule with the same wording and no amounts. Leave both blank to match any amount. |
+| S | Amount To | `amountMax` | currency | input | Added in 3.33: optional upper end of the amount range (see Amount From). |
 
 ## Connections (`CONN`)
 

@@ -39,15 +39,30 @@ function ruleMatches_(rule, row) {
   if (!pat) return false;
   const hay = [normalizeText_(row.rawDescription), normalizeText_(row.merchantName)].filter(Boolean);
   const mt = rule.matchType || 'Contains';
-  return hay.some(h => mt === 'Exact' ? h === pat : mt === 'Starts With' ? h.indexOf(pat) === 0 : h.indexOf(pat) >= 0);
+  if (!hay.some(h => mt === 'Exact' ? h === pat : mt === 'Starts With' ? h.indexOf(pat) === 0 : h.indexOf(pat) >= 0)) return false;
+  return ruleAmountOk_(rule, row.amount);
 }
 
-/** Best rule for a row: account-specific beats general, Exact > Starts With > Contains, longer pattern wins ties. */
+/** 3.33: a rule's optional Amount From / Amount To range, compared with the charge's size (sign ignored). Blank = no limit. */
+function ruleHasAmount_(rule) {
+  const has = (v) => v !== '' && v !== null && v !== undefined && !isNaN(Number(v));
+  return has(rule.amountMin) || has(rule.amountMax);
+}
+function ruleAmountOk_(rule, amount) {
+  if (!ruleHasAmount_(rule)) return true;
+  const a = Math.abs(Number(amount || 0));
+  const has = (v) => v !== '' && v !== null && v !== undefined && !isNaN(Number(v));
+  if (has(rule.amountMin) && a < Number(rule.amountMin) - 0.005) return false;
+  if (has(rule.amountMax) && a > Number(rule.amountMax) + 0.005) return false;
+  return true;
+}
+
+/** Best rule for a row: account-specific beats general, then a rule with an amount range (3.33), Exact > Starts With > Contains, longer pattern wins ties. */
 function findRule_(rules, row) {
   let best = null, bestScore = -1;
   rules.forEach(r => {
     if (!ruleMatches_(r, row)) return;
-    const score = (r.accountId ? 100 : 0) + ({ 'Exact': 30, 'Starts With': 20, 'Contains': 10 }[r.matchType || 'Contains']) + Math.min(String(r.pattern).length, 9);
+    const score = (r.accountId ? 100 : 0) + (ruleHasAmount_(r) ? 40 : 0) + ({ 'Exact': 30, 'Starts With': 20, 'Contains': 10 }[r.matchType || 'Contains']) + Math.min(String(r.pattern).length, 9);
     if (score > bestScore) { best = r; bestScore = score; }
   });
   return best;

@@ -306,6 +306,8 @@ function qaReport_() {
   const rules = readTable_(tdef_('RULES'));
   const ruleProblems = rules.filter(r => r.active !== false && (!r.pattern || !r.type || ((r.type === 'Expense' || r.type === 'Refund') && r.splitRequired !== true && (!r.category || !r.subcategory || !r.spendingType))));
   if (ruleProblems.length) fail(ruleProblems.length + ' Import Rule(s) incomplete: ' + ruleProblems.slice(0, 3).map(r => r.id).join(', ')); else pass('Import Rules: ' + rules.length + ' rule(s), all complete');
+  const badRange = rules.filter(r => r.active !== false && r.amountMin !== '' && r.amountMin !== null && r.amountMin !== undefined && r.amountMax !== '' && r.amountMax !== null && r.amountMax !== undefined && Number(r.amountMin) > Number(r.amountMax));
+  if (badRange.length) fail(badRange.length + ' Import Rule(s) with Amount From above Amount To (they can never match): ' + badRange.slice(0, 3).map(r => r.id).join(', '));
   const conns = readTable_(tdef_('CONN'));
   const connErrors = conns.filter(c => c.lastError);
   if (connErrors.length) fail(connErrors.length + ' connection(s) report an error: ' + connErrors.map(c => c.id + ' — ' + String(c.lastError).slice(0, 80)).join('; '));

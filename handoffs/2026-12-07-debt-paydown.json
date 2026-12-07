@@ -1,33 +1,58 @@
 {
   "title": "Debts Follow Payments",
   "key": "household-finance-tracker-2026-12-07-debt-paydown",
-  "subtitle": "One upgrade run lets the IRS plan and Valerie's MOHELA loan go down by themselves with each payment.",
+  "subtitle": "One upgrade run lets the IRS plan and Valerie's MOHELA loan go down by themselves with each payment, and lets the nanny's Venmo payments be filed automatically.",
   "intro": [
-    "**What it does:** debts that the bank feed does not follow (the IRS plan and Valerie's MOHELA loan) now go down automatically each time a payment to them is recorded. For MOHELA, the tracker adds its small interest, so a little less than each payment comes off the balance.",
-    "**What you do:** run the upgrade once, then tell Claude. Claude fills in the starting date for those two debts.",
+    "**Debts follow payments:** debts that the bank feed does not follow (the IRS plan and Valerie's MOHELA loan) now go down automatically each time a payment to them is recorded. For MOHELA, the tracker adds its small interest, so a little less than each payment comes off the balance.",
+    "**Nanny payments by Venmo:** Import Rules gets two new columns, **Amount From** and **Amount To**. After the upgrade, Claude adds a rule so a Venmo from joint checking of the usual nanny amount is filed as Childcare / Nanny on its own. Venmo payments of other amounts still wait for you.",
+    "**What you do:** run the upgrade once, then tell Claude. Claude fills in the starting date for those two debts and adds the nanny rule.",
     "**What does not change:** your data, your other debts (the car loan and cards still follow the bank), and every tab. Crafts and the Sunday weeks from earlier upgrades come along in the same run."
   ],
   "sections": [
     {
       "heading": "Before you start",
       "steps": [
-        { "text": "Open the Household Finance Tracker. Go to **File → Version history → Name current version** and type `Before debt paydown`.", "done": "The named version shows in the version history list." },
-        { "text": "Reload the Sheet. On the **App Setup** tab, check that **Build Script Version** reads `1.52.0` (or later). If not, wait a minute and reload again." }
+        {
+          "text": "Open the Household Finance Tracker. Go to **File → Version history → Name current version** and type `Before debt paydown`.",
+          "done": "The named version shows in the version history list."
+        },
+        {
+          "text": "Reload the Sheet. On the **App Setup** tab, check that **Build Script Version** reads `1.53.0` (or later). If not, wait a minute and reload again."
+        }
       ]
     },
     {
       "heading": "Run the upgrade",
       "steps": [
-        { "text": "Open **Finance Tracker → Upgrade workbook (keeps data)** and wait for it to finish (a minute or two).", "done": "A message says the upgrade finished, with schema 3.32." },
-        { "text": "Open the **Debts** tab and scroll to the far right. The last column is now **Original Balance As Of**, empty for now.", "done": "The new column is there. Every Latest Balance is the same as before the upgrade." },
-        { "text": "Tell Claude the upgrade is done. Claude fills in Original Balance As Of for the IRS plan and the MOHELA loan and checks the result.", "done": "Claude confirms both balances." }
+        {
+          "text": "Open **Finance Tracker → Upgrade workbook (keeps data)** and wait for it to finish (a minute or two).",
+          "done": "A message says the upgrade finished, with schema 3.33."
+        },
+        {
+          "text": "Open the **Debts** tab and scroll to the far right. The last column is now **Original Balance As Of**, empty for now.",
+          "done": "The new column is there. Every Latest Balance is the same as before the upgrade."
+        },
+        {
+          "text": "Open the **Import Rules** tab and scroll to the far right. The last two columns are now **Amount From** and **Amount To**, empty for now.",
+          "done": "The new columns are there."
+        },
+        {
+          "text": "Tell Claude the upgrade is done. Claude fills in Original Balance As Of for the IRS plan and the MOHELA loan, adds the nanny Venmo rule, and checks the result.",
+          "done": "Claude confirms both balances and the new rule."
+        }
       ]
     },
     {
       "heading": "Check it",
       "steps": [
-        { "text": "Open **Finance Tracker → Run QA checks**.", "done": "QA passes, including the Debt lines. Tell Claude if any line fails." },
-        { "text": "After MOHELA's next payment comes in from the bank (around the 13th), look at the MOHELA row on **Debts**. Latest Balance should be a little less than the payment lower, and **Balance As Of** should show the payment date.", "done": "The balance went down on its own." }
+        {
+          "text": "Open **Finance Tracker → Run QA checks**.",
+          "done": "QA passes, including the Debt lines. Tell Claude if any line fails."
+        },
+        {
+          "text": "After MOHELA's next payment comes in from the bank (around the 13th), look at the MOHELA row on **Debts**. Latest Balance should be a little less than the payment lower, and **Balance As Of** should show the payment date.",
+          "done": "The balance went down on its own."
+        }
       ]
     }
   ]
