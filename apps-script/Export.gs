@@ -530,6 +530,11 @@ function buildSnapshotText_(d) {
     const liveBal = acc && acc.currentBalance !== '' && acc.currentBalance !== null && (!q || (isDate(acc.lastUpdated) && acc.lastUpdated >= q.quarterEnd));
     if (liveBal) return { bal: num(acc.currentBalance), asOf: isDate(acc.lastUpdated) ? acc.lastUpdated : null, source: 'linked account' };
     const end = (q && q.endingBalance !== '' && q.endingBalance !== null) ? num(q.endingBalance) : (q ? Math.max(num(q.beginning) - num(q.payments) + num(q.interestFees) + num(q.adjustments), 0) : 0);
+    if (isDate(debt.balanceDate)) { // 3.32: lowered by the payments recorded since Original Balance As Of (or a newer review)
+      const useQ = !!q && q.quarterEnd >= debt.balanceDate;
+      const pd = debtPaydown_(useQ ? end : num(debt.originalBalance), useQ ? q.quarterEnd : debt.balanceDate, debt, live, today);
+      return { bal: pd.bal, asOf: pd.asOf, source: 'payments' };
+    }
     return rows.length ? { bal: end, asOf: q.quarterEnd, source: 'review' } : { bal: num(debt.originalBalance), asOf: null, source: 'original' };
   };
   const paused = (x) => x.interestPaused === true && (!isDate(x.pausedUntil) || x.pausedUntil >= new Date(today.getFullYear(), today.getMonth(), today.getDate()));
@@ -628,6 +633,8 @@ function buildSnapshotText_(d) {
   if (noBal) L.push('- Accounts counted in net worth without a balance entered: ' + noBal + ' (net worth is understated by whatever they hold).');
   const noReview = debtRows.filter(x => x.latest.source === 'original' && x.latest.bal > 0).length;
   if (noReview) L.push('- Debts with no Quarterly Debt Review or linked balance yet (balance shown is the original balance): ' + noReview + '.');
+  const paidDown = debtRows.filter(x => x.latest.source === 'payments').length;
+  if (paidDown) L.push('- Debts with no linked account whose balance is kept current from payments (' + paidDown + '): the balance typed on Debts as of its "Original Balance As Of" date (or a newer Quarterly Debt Review), plus simple interest on that starting balance at the APR up to the latest payment, less every Debt Payment recorded after that date. It is an estimate until the next statement or review (rougher when an interest pause began or ended in between, since the pause is judged as of today).');
   const noPslf = debtRows.filter(x => groupOf(x) === 'Student Loans' && (x.pslfOfficial === '' || x.pslfOfficial === null || x.pslfOfficial === undefined)).length;
   if (noPslf) L.push('- Student loans with no PSLF official count entered (from studentaid.gov): ' + noPslf + '. PSLF progress is estimated only once a count and its date are typed on Debts.');
   L.push('');

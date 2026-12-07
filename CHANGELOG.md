@@ -1,5 +1,37 @@
 # CHANGELOG
 
+## 2026-12-07 — Debts the bank feed does not follow go down with each payment
+- Why (the owner): a debt's balance should always follow its payments. Debts
+  with no linked account (a tax payment plan, a student loan paid by
+  transfer) stayed at the typed Original Balance until a Quarterly Debt
+  Review.
+- What changed:
+  - **Debts:** new last column **Original Balance As Of** (appended by the
+    upgrade). When it holds a date and no newer linked-account balance
+    exists, **Latest Balance** = the balance on that date (or a newer
+    Quarterly Debt Review's ending balance), plus simple interest on it at
+    the APR up to the latest payment, less every Debt Payment recorded after
+    that date. Soft-deleted rows are left out; interest is 0 while Interest
+    Paused applies. **Balance As Of** shows the latest payment's date. A
+    blank date keeps the old behavior exactly.
+  - Everything that reads Latest Balance follows: Debts band, Financial
+    Summary, net worth, estimated interest, goals, payoff planner.
+  - `Tables.gs`: `debtPaydown_`, a plain-JavaScript copy of the rule.
+    `QA.gs` (section 7) and the AI snapshot (`Export.gs`, with a note
+    explaining the estimate) use it.
+- Schema 3.32, `BUILD_VERSION` 1.52.0. Column appended only; no rename.
+- Files changed in `apps-script/`: `Config.gs`, `Tables.gs`, `QA.gs`,
+  `Export.gs`.
+- To do in the Sheet: **Upgrade workbook (keeps data)** (also covers 1.50.2
+  to 1.51.1), then tell Claude, who fills the dates for the two debts.
+- Data review: no must-fix. Should-fix items done: the LET name `rate`
+  renamed (it is also a Sheets function name) and the notes now say
+  "simple interest on the starting balance" and that the figure is rough
+  when an interest pause began or ended after the start date.
+- Tested: Node mock (new tests with fictional numbers), safety check. Still
+  to test in Google: the formula itself, through Run QA checks section 7.
+- Conversation: https://claude.ai/code/session_01XRPeQZr4LZj8gNZ59qZQ2V
+
 ## 2026-12-07 — New subcategory: Personal / Crafts
 - Why (the owner): Michaels purchases are crafting and should have their own
   category, apart from other hobbies.

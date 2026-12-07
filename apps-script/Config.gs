@@ -15,8 +15,8 @@
 
 const HFT = {
   TITLE: 'Household Finance Tracker',
-  SCHEMA_VERSION: '3.31-weeks-sunday-2026-12-04',
-  BUILD_VERSION: '1.51.1',
+  SCHEMA_VERSION: '3.32-debt-paydown-2026-12-07',
+  BUILD_VERSION: '1.52.0',
   REPO_URL: 'https://github.com/howardbe517-sudo/household-finance-tracker',
   PERSONS: ['Ben', 'Valerie'],
   SAMPLE_TAG: 'SAMPLE',
@@ -608,7 +608,7 @@ TABLES.FUNDS = {
 TABLES.DEBTS = {
   key: 'DEBTS', sheet: SHEETS.DEBTS, headerRow: 7, firstRow: 8, lastRow: 57,
   title: 'Debts — Master Debt Table',
-  note: 'One row per debt. Latest Balance comes from the linked account\'s nightly balance when there is one, else the newest Quarterly Debt Review, else Original Balance. For linked cards and loans the bank feed also fills the rate, minimum payment, due day and next due date. PSLF: type the official count from studentaid.gov now and then; the tracker counts payments since.',
+  note: 'One row per debt. Latest Balance comes from the linked account\'s nightly balance when there is one, else the newest Quarterly Debt Review, else Original Balance. With Original Balance As Of filled, the debt payments recorded since then lower it (interest at the APR added). For linked cards and loans the bank feed also fills the rate, minimum payment, due day and next due date. PSLF: type the official count from studentaid.gov now and then; the tracker counts payments since.',
   idPrefix: 'DEBT', idPattern: 'DEBT-001', logChanges: true, presentationRows: true,
   columns: [
     { key: 'id', h: 'Debt ID', w: 90 },
@@ -622,12 +622,20 @@ TABLES.DEBTS = {
     { key: 'dueDay', h: 'Due Day', w: 75, fmt: C.int },
     { key: 'latestBalance', h: 'Latest Balance', w: 115, fmt: C.cur,
       f: '=IF([@id]="","",LET(q,MAXIFS([QDR.quarterEnd],[QDR.debtId],[@id]),ab,IFERROR(INDEX([ACCOUNTS.currentBalance],MATCH([@linkedAccount],[ACCOUNTS.id],0)),""),ad,IFERROR(N(INDEX([ACCOUNTS.lastUpdated],MATCH([@linkedAccount],[ACCOUNTS.id],0))),0),' +
-         'IF(AND([@linkedAccount]<>"",ISNUMBER(ab),ad>=q),ab,IF(q=0,N([@originalBalance]),SUMIFS([QDR.endingBalance],[QDR.debtId],[@id],[QDR.quarterEnd],q)))))',
-      note: 'Changed in 3.1: when the debt is linked to an account whose balance is newer than the last quarterly review (e.g. a card or loan synced by the bank feed), that live balance is shown; otherwise the latest review; otherwise the original balance.' },
+         'rv,IF(q=0,N([@originalBalance]),SUMIFS([QDR.endingBalance],[QDR.debtId],[@id],[QDR.quarterEnd],q)),bdate,N([@balanceDate]),' +
+         'IF(AND([@linkedAccount]<>"",ISNUMBER(ab),ad>=q),ab,IF(bdate=0,rv,' +
+         'LET(useq,AND(q>0,q>=bdate),base,IF(useq,rv,N([@originalBalance])),start,IF(useq,q,bdate),' +
+         'paid,SUMIFS([TX.amount],[TX.debtId],[@id],[TX.type],"Debt Payment",[TX.isDeleted],"<>TRUE",[TX.date],">"&start),' +
+         'lastpay,MAXIFS([TX.date],[TX.debtId],[@id],[TX.type],"Debt Payment",[TX.isDeleted],"<>TRUE",[TX.date],">"&start),' +
+         'intrate,IF(AND([@interestPaused]=TRUE,OR([@pausedUntil]="",[@pausedUntil]>=TODAY())),0,N([@apr])),' +
+         'MAX(0,ROUND(base+IF(lastpay>0,base*intrate*(INT(lastpay)-start)/365,0)-paid,2)))))))',
+      note: 'Changed in 3.1: when the debt is linked to an account whose balance is newer than the last quarterly review (e.g. a card or loan synced by the bank feed), that live balance is shown; otherwise the latest review; otherwise the original balance. Changed in 3.32 (the owner, 2026-12-07: a debt\'s balance should always follow its payments): when Original Balance As Of is filled, the Debt Payments recorded after that date (or after a newer quarterly review) lower the balance, plus simple interest on the starting balance at the APR up to the last of those payments (an estimate; rough when an interest pause began or ended after the start date, since the pause is judged as of today). Same rule in debtPaydown_ (Tables.gs).' },
     { key: 'balanceAsOf', h: 'Balance As Of', w: 110, fmt: C.date,
       f: '=IF([@id]="","",LET(q,MAXIFS([QDR.quarterEnd],[QDR.debtId],[@id]),ab,IFERROR(INDEX([ACCOUNTS.currentBalance],MATCH([@linkedAccount],[ACCOUNTS.id],0)),""),ad,IFERROR(N(INDEX([ACCOUNTS.lastUpdated],MATCH([@linkedAccount],[ACCOUNTS.id],0))),0),' +
-         'IF(AND([@linkedAccount]<>"",ISNUMBER(ab),ad>=q),IF(ad=0,"Linked account",ad),IF(q=0,"No review yet",q))))',
-      note: 'Date of the balance shown: the linked account\'s Last Updated, or the review\'s Quarter End.' },
+         'bdate,N([@balanceDate]),' +
+         'IF(AND([@linkedAccount]<>"",ISNUMBER(ab),ad>=q),IF(ad=0,"Linked account",ad),IF(bdate=0,IF(q=0,"No review yet",q),' +
+         'LET(start,IF(AND(q>0,q>=bdate),q,bdate),lastpay,MAXIFS([TX.date],[TX.debtId],[@id],[TX.type],"Debt Payment",[TX.isDeleted],"<>TRUE",[TX.date],">"&start),IF(lastpay>0,INT(lastpay),start))))))',
+      note: 'Date of the balance shown: the linked account\'s Last Updated, or the review\'s Quarter End. From 3.32, for a debt with Original Balance As Of: the date of the last payment counted, or that date (or the newer review) when none has been made since.' },
     { key: 'targetPayoff', h: 'Target Payoff Date', w: 115, fmt: C.date, v: { date: true } },
     { key: 'linkedAccount', h: 'Linked Account ID', w: 115, v: { idsOf: 'ACCOUNTS' } },
     { key: 'notes', h: 'Notes', w: 220 },
@@ -658,6 +666,8 @@ TABLES.DEBTS = {
       note: 'Added in 3.3: optional end date of the pause. After it passes, interest counts again by itself; leave blank for an open-ended pause.' },
     { key: 'plannedExtra', h: 'Planned Extra Payment', w: 120, fmt: C.cur,
       note: 'Added in 3.8: extra paid toward this debt each month on top of the minimum, set from Finance Tracker → Payoff planner… (or typed here). The Monthly Plan subtracts it with the debt payments.' },
+    { key: 'balanceDate', h: 'Original Balance As Of', w: 120, fmt: C.date, v: { date: true },
+      note: 'Added in 3.32 (the owner, 2026-12-07): for a debt the bank feed does not follow (a tax plan, a student loan paid by transfer), the date Original Balance was true. For loans, not cards (only payments are counted, not new purchases). Every Debt Payment recorded after it lowers Latest Balance, plus simple interest on the starting balance at the APR up to the last payment (an estimate; rough when an interest pause began or ended after this date). A newer Quarterly Debt Review takes over as the starting point. Leave blank to keep Original Balance as typed.' },
   ],
 };
 

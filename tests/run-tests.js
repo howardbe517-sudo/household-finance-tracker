@@ -59,7 +59,7 @@ if (names.length === 39 && JSON.stringify(names.filter(n => n !== 'Reminders' &&
     ok('16 background tabs (raw, calculated and setup tables) are hidden after a build; Show all tabs brings them back and is remembered; Show everyday tabs only hides them again; the tabs the owner works in stay visible');
   else bad('tab visibility: ' + JSON.stringify([after, shown, prop1, still, again]));
 })();
-const expectCols = { TX: 32, INCOME: 19, CATS: 8, ACCOUNTS: 19, STAGING: 28, LOG: 10, BUDGET: 8, PLAN: 15, SUMMARY: 15, FUNDS: 16, RECUR: 20, RULES: 17, CONN: 13, DEBTS: 29, EXPECT: 19, FUNDS: 16 };
+const expectCols = { TX: 32, INCOME: 19, CATS: 8, ACCOUNTS: 19, STAGING: 28, LOG: 10, BUDGET: 8, PLAN: 15, SUMMARY: 15, FUNDS: 16, RECUR: 20, RULES: 17, CONN: 13, DEBTS: 30, EXPECT: 19, FUNDS: 16 };
 const handoffFirst = { ACCOUNTS: ['Account ID', 'Account Name', 'Institution', 'Account Type', 'Owner', 'Include in Net Worth?', 'Starting Balance', 'Current Balance', 'Last Updated', 'Notes'],
   STAGING: ['Import ID', 'Provider', 'External Transaction ID', 'Account ID', 'Date', 'Raw Description', 'Amount', 'Pending?', 'Suggested Category', 'Suggested Subcategory', 'Suggested Spending Type', 'Fingerprint', 'Reviewed?', 'Duplicate?', 'Imported Transaction ID', 'Notes'] };
 Object.keys(handoffFirst).forEach(k => { const hs = TABLES[k].columns.map(c => c.h); handoffFirst[k].forEach((h, i) => { if (hs[i] !== h) bad(`${TABLES[k].sheet} column ${colLetter(i + 1)} should still be "${h}" (handoff order), got "${hs[i]}"`); }); });
@@ -1829,7 +1829,7 @@ R(`PropertiesService.getScriptProperties().deleteProperty('PLAID_PENDING_LINK')`
   const txCount = R(`readTable_(TABLES.TX).length`);
   ssx.deleteSheet(ssx.getSheetByName('Import Rules')); // SAFETY-APPROVED: test only, mock workbook
   ssx.deleteSheet(ssx.getSheetByName('Connections')); // SAFETY-APPROVED: test only, mock workbook
-  del('Accounts', 11, 9); del('Import Staging', 17, 12); del('Monthly Summary', 15, 1); del('Monthly Review', 18, 1); del('Debts', 17, 13); del('Quarterly Debt Review', 11, 1); del('Monthly Plan', 9, 7);
+  del('Accounts', 11, 9); del('Import Staging', 17, 12); del('Monthly Summary', 15, 1); del('Monthly Review', 18, 1); del('Debts', 17, 14); del('Quarterly Debt Review', 11, 1); del('Monthly Plan', 9, 7);
   ssx.deleteSheet(ssx.getSheetByName('Expected Income')); // SAFETY-APPROVED: test only, mock workbook, simulating a pre-3.4 workbook
   ssx.getSheetByName('Monthly Summary').getRange(4, 8).setValue('Reviewed Debt Balance');
   ssx.getSheetByName('Monthly Review').getRange(4, 11).setValue('Total Debt Balance');
@@ -2380,6 +2380,34 @@ if (/### Pensions/.test(pensionSnap) && /Sample Pension \(Sample Retirement Syst
   if (gSh && gSh.getRange('A4').getValue() === 'Goal' && /'Debts'!\$J\$8:\$J/.test(gf('current')) && /'Savings & Reserves'!/.test(gf('current')) && /"Pay off debt"/.test(gf('left')) && /MIN\(1,MAX\(0/.test(gf('progress')) && /SPARKLINE/.test(gf('bar')) && /DATEDIF\(TODAY\(\)/.test(gf('monthly'))
     && g.__ss.namedRanges.has('LIST_GOAL_KINDS') && gSh.cfRules.some(r => />=1/.test(r.formula || JSON.stringify(r)))) ok('Goals & Progress: one row per goal; Now reads the debt or the fund named, then Left to Go, % Done with a bar, and Needed per Month; a finished goal turns green');
   else bad('goals table: ' + JSON.stringify([gSh && gSh.getRange('A4').getValue(), gf('current').slice(0, 200)]));
+})();
+
+// debts with no linked account are lowered by the payments recorded on them (1.52.0, fictional numbers)
+(function () {
+  const pd = (base, start, debt, txs, today) => R(`debtPaydown_(${base}, ${start}, ${debt}, ${txs}, ${today || 'new Date(2026, 11, 20)'})`);
+  const txs = `[
+    { debtId:'DEBT-9', type:'Debt Payment', amount:100, date:new Date(2026, 11, 13) },
+    { debtId:'DEBT-9', type:'Debt Payment', amount:50, date:new Date(2026, 10, 25) },
+    { debtId:'DEBT-9', type:'Debt Payment', amount:75, date:new Date(2026, 11, 15), isDeleted:true },
+    { debtId:'DEBT-9', type:'Expense', amount:20, date:new Date(2026, 11, 14) },
+    { debtId:'DEBT-8', type:'Debt Payment', amount:300, date:new Date(2026, 11, 14) },
+    { debtId:'DEBT-9', type:'Debt Payment', amount:40, date:new Date(2026, 10, 30) }]`;
+  const noApr = pd(1000, 'new Date(2026, 10, 30)', `{ id:'DEBT-9', apr:0 }`, txs);
+  const withApr = pd(2000, 'new Date(2026, 10, 30)', `{ id:'DEBT-9', apr:0.033 }`, txs);
+  const pausedD = pd(2000, 'new Date(2026, 10, 30)', `{ id:'DEBT-9', apr:0.033, interestPaused:true, pausedUntil:new Date(2027, 0, 31) }`, txs);
+  const pauseOver = pd(2000, 'new Date(2026, 10, 30)', `{ id:'DEBT-9', apr:0.033, interestPaused:true, pausedUntil:new Date(2026, 11, 1) }`, txs);
+  const none = pd(500, 'new Date(2026, 11, 20)', `{ id:'DEBT-9', apr:0.05 }`, txs);
+  const floor = pd(80, 'new Date(2026, 10, 30)', `{ id:'DEBT-9', apr:0 }`, txs);
+  if (noApr.bal === 900 && noApr.count === 1 && noApr.asOf.getTime() === new Date(2026, 11, 13).getTime()
+    && withApr.bal === 1902.35 && near(withApr.interest, 2.35, 0.01) && pausedD.bal === 1900 && pauseOver.bal === 1902.35
+    && none.bal === 500 && none.count === 0 && none.asOf.getTime() === new Date(2026, 11, 20).getTime() && floor.bal === 0)
+    ok('debt paydown: the balance as of its date, less only the Debt Payments after that date on that debt (deleted rows, other debts, other types and the same-day payment left out), plus simple interest at the APR up to the latest payment (none while interest is paused), never below zero');
+  else bad('debtPaydown_: ' + JSON.stringify([noApr, withApr, pausedD, pauseOver, none, floor]));
+  const dsh = g.__ss.getSheetByName(SHEETS.DEBTS), dd = TABLES.DEBTS;
+  const df = (k) => dsh.getRange(dd.firstRow, dd.columns.findIndex(c => c.key === k) + 1).getFormula();
+  if (dd.columns[dd.columns.length - 1].key === 'balanceDate' && /bdate,N\(/.test(df('latestBalance')) && /"Debt Payment"/.test(df('latestBalance')) && /ROUND\(base\+IF\(lastpay>0,base\*intrate/.test(df('latestBalance')) && /lastpay/.test(df('balanceAsOf')))
+    ok('Debts: Original Balance As Of is the last column; Latest Balance subtracts the Debt Payments recorded after it, with interest, and Balance As Of follows the latest payment');
+  else bad('debts paydown formulas: ' + df('latestBalance').slice(0, 300));
 })();
 
 // bank charges still waiting on Import Staging count as flexible spending (1.38.0)
