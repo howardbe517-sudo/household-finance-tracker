@@ -97,7 +97,7 @@ Object.values(TABLES).forEach(def => {
 });
 
 /* 4. formula hygiene across the whole workbook */
-const KNOWN_FUNCS = new Set(['IF', 'IFS', 'IFERROR', 'AND', 'OR', 'NOT', 'SUM', 'SUMIF', 'SUMIFS', 'COUNTIF', 'COUNTIFS', 'MAXIFS', 'MAX', 'MIN', 'N', 'ABS', 'ROUND', 'INDEX', 'MATCH', 'FILTER', 'SORT', 'UNIQUE', 'DATEDIF', 'ARRAY_CONSTRAIN', 'ARRAYFORMULA', 'SUMPRODUCT', 'DATE', 'YEAR', 'MONTH', 'DAY', 'TODAY', 'EOMONTH', 'EDATE', 'WEEKDAY', 'TEXT', 'LEFT', 'UPPER', 'LOWER', 'REGEXREPLACE', 'ISNUMBER', 'ISBLANK', 'ROW', 'LET', 'SWITCH', 'SPARKLINE', 'CEILING', 'TRIM', 'VLOOKUP', 'COUNTA', 'ROWS', 'TEXTJOIN', 'MAP', 'LAMBDA', 'MINIFS', 'CHAR', 'SUBSTITUTE', 'SEARCH', 'INT', 'HYPERLINK', 'REGEXMATCH', 'TRANSPOSE', 'PROPER', 'HSTACK', 'SEQUENCE', 'REPT', 'EXACT', 'PMT', 'ROUNDUP']);
+const KNOWN_FUNCS = new Set(['IF', 'IFS', 'IFERROR', 'AND', 'OR', 'NOT', 'SUM', 'SUMIF', 'SUMIFS', 'COUNTIF', 'COUNTIFS', 'MAXIFS', 'MAX', 'MIN', 'N', 'ABS', 'ROUND', 'INDEX', 'MATCH', 'FILTER', 'SORT', 'UNIQUE', 'DATEDIF', 'ARRAY_CONSTRAIN', 'ARRAYFORMULA', 'SUMPRODUCT', 'DATE', 'YEAR', 'MONTH', 'DAY', 'TODAY', 'EOMONTH', 'EDATE', 'WEEKDAY', 'TEXT', 'LEFT', 'UPPER', 'LOWER', 'REGEXREPLACE', 'ISNUMBER', 'ISBLANK', 'ROW', 'LET', 'SWITCH', 'SPARKLINE', 'CEILING', 'TRIM', 'VLOOKUP', 'COUNTA', 'ROWS', 'TEXTJOIN', 'MAP', 'LAMBDA', 'MINIFS', 'CHAR', 'SUBSTITUTE', 'SEARCH', 'INT', 'HYPERLINK', 'REGEXMATCH', 'TRANSPOSE', 'PROPER', 'HSTACK', 'SEQUENCE', 'REPT', 'EXACT', 'PMT', 'ROUNDUP', 'NOW']);
 const funcRe = /([A-Z_][A-Z0-9_\.]*)\s*\(/g;
 const unknown = new Map();
 let unbalanced = 0, stray = 0, badSheetRef = 0;
@@ -1934,7 +1934,7 @@ R(`PropertiesService.getScriptProperties().deleteProperty('PLAID_PENDING_LINK')`
     && /^="Estimated savings: about "&TEXT\(SUMIFS\('To-Do & Reminders'!\$F\$50:\$F,'To-Do & Reminders'!\$D\$50:\$D,"<>One time",'To-Do & Reminders'!\$I\$50:\$I,"<>TRUE"\)/.test(sumF) && /stopped \(not counted\)"\)$/.test(sumF) && sh.frozenRows === 0) ok('To-Do & Reminders: bars with hover notes, headers, and the journal summary line (estimated, stopped changes left out) are in place; no rows are frozen'); else bad('To-Do sections: ' + JSON.stringify([bar1.getValue(), bar2.getValue(), bar3.getValue(), sumF.slice(0, 160), sh.frozenRows]));
   if (/SORT\(HSTACK\(IF\(cats="not grouped","Not grouped",PROPER\(cats\)\),cnt,peryr,peryr\/12,onetime\),3,FALSE,5,FALSE,1,TRUE\)\)\),12,5\)\)$/.test(catF) && /^=IF\(COUNTIFS\('To-Do & Reminders'!\$A\$50:\$A,"<>",'To-Do & Reminders'!\$I\$50:\$I,"<>TRUE"\)=0,"No savings logged yet",ARRAY_CONSTRAIN\(ARRAYFORMULA\(LET\(/.test(catF) && K.TOTAL_ROW === K.FIRST_ROW + K.ROWS && /live,\(chg<>""\)\*\(stp<>TRUE\)/.test(catF) && sh.getRange(K.HEADER_ROW, 3).getValue() === 'Est. per Year') ok('Estimated Savings by Category is one formula: counted entries only, grouped by category, biggest yearly saving first, ties A to Z, with the total line right under it; real errors are not hidden'); else bad('category formula: ' + catF);
   const mergesNow = sh.merges.slice();
-  if (mergesNow.filter(m => m !== 'A3:E3').every(m => { const mm = /^B(\d+):J(\d+)$/.exec(m); return mm && mm[1] === mm[2] && +mm[1] >= stDef.headerRow && +mm[1] <= stDef.lastRow; }) && mergesNow.includes('B' + stDef.firstRow + ':J' + stDef.firstRow)) ok('the only merges below the reminders strip are the strategies\' wide How We Do It cells, each one row tall, so every row can still be dragged'); else bad('merged cells on the To-Do tab: ' + JSON.stringify(mergesNow));
+  if (mergesNow.filter(m => m !== 'A3:E3' && m !== 'A2:E2').every(m => { const mm = /^B(\d+):J(\d+)$/.exec(m); return mm && mm[1] === mm[2] && +mm[1] >= stDef.headerRow && +mm[1] <= stDef.lastRow; }) && mergesNow.includes('B' + stDef.firstRow + ':J' + stDef.firstRow)) ok('the only merges below the reminders strip are the strategies\' wide How We Do It cells, each one row tall, so every row can still be dragged'); else bad('merged cells on the To-Do tab: ' + JSON.stringify(mergesNow));
   const yF = sh.getRange(jDef.firstRow, 6).getFormula();
   if (/SWITCH\(\$D50,"Daily",365,"Weekly",52,"Every 2 weeks",26,"Monthly",12/.test(yF) && /"One time",1,0\)/.test(yF)) ok('the estimated saving multiplies the saving by the times a year'); else bad('saving formula: ' + yF);
   if (sh.getRange(jDef.firstRow, 4).getDataValidation() && sh.getRange(jDef.firstRow, 5).getDataValidation() && sh.getRange(jDef.firstRow, 9).getDataValidation() && sh.getRange(jDef.firstRow, 5).getDataValidation().allowInvalid === false && sh.getRange(jDef.firstRow, 4).getDataValidation().allowInvalid === true) ok('the journal\'s How Often, Category and Stopped? columns have dropdowns and a checkbox; Category takes only names on its list, so a typo never becomes a category'); else bad('journal dropdowns missing');
@@ -2469,6 +2469,55 @@ if (/### Pensions/.test(pensionSnap) && /Sample Pension \(Sample Retirement Syst
     && stagingRef.test(sumF) && stagingRef.test(planF) && catF.indexOf('"' + WAITING_LABEL_ + '"') >= 0 && stagingRef.test(catF))
     ok('Monthly Summary spending, Monthly Plan flexible spent and the Spending tab categories add the waiting charges from Import Staging');
   else bad('waiting formulas: ' + JSON.stringify([cntCol, cntF.slice(0, 400), sumF.slice(0, 300)]));
+})();
+
+/* bank feed warning (2026-12-16): plain-language problems, the red banner on the first tab, and the pop-up when the Sheet opens */
+(() => {
+  const now = new Date(2026, 0, 20, 9, 0);
+  const day = 86400000;
+  const conns = [
+    { id: 'CONN-901', institution: 'Sample Bank A', status: 'Active', lastSync: new Date(now - 0.5 * day), lastError: '' },
+    { id: 'CONN-902', institution: 'Sample Bank B', status: 'Needs Attention', lastSync: new Date(now - 0.5 * day), lastError: 'Plaid /transactions/sync failed: ITEM_LOGIN_REQUIRED' },
+    { id: 'CONN-903', institution: 'Sample Bank C', status: 'Active', lastSync: new Date(now - 0.5 * day), lastError: 'Layout changed: Import Rules column Q should be "Amount From" but is "". The sync paused and nothing was written.' },
+    { id: 'CONN-904', institution: 'Sample Bank D', status: 'Active', lastSync: new Date(now - 3 * day), lastError: '' },
+    { id: 'CONN-905', institution: 'Sample Bank E', status: 'Active', lastSync: new Date(now - 0.5 * day), lastError: 'Plaid /transactions/sync failed: INTERNAL_SERVER_ERROR' },
+    { id: 'CONN-906', institution: 'Sample Bank F', status: 'Pending', lastSync: '', lastError: '' },
+    { id: 'CONN-907', institution: 'Sample Bank G', status: 'Disconnected', lastSync: new Date(now - 30 * day), lastError: 'Layout changed: old' },
+    { id: 'CONN-908', institution: 'Sample Bank H', status: 'Active', lastSync: '', lastError: '' },
+  ];
+  g.__conns = conns; g.__now = now;
+  const p = R(`bankFeedProblems_(__conns, __now)`);
+  if (p.map(x => x.key).sort().join(' ') === 'error:CONN-905 login:CONN-902 paused pending:CONN-906 stale:CONN-904 stale:CONN-908'
+    && p.length === 6 && p[0].kind === 'paused' && /Upgrade workbook/.test(p[0].text)
+    && /NOT CONNECTED.*Repair a connection.*CONN-902/.test(p.filter(x => x.kind === 'login')[0].text)
+    && /no sync since 1\/17\/2026/.test(p.filter(x => x.key === 'stale:CONN-904')[0].text) && /never synced/.test(p.filter(x => x.key === 'stale:CONN-908')[0].text)
+    && /Finish connecting/.test(p.filter(x => x.kind === 'pending')[0].text) && !/CONN-907|Sample Bank G|Sample Bank A|Sample Bank C/.test(p.map(x => x.text).join(' ')))
+    ok('bank feed warning: an upgrade pause is one line for every bank; a bank that wants a new sign-in, a failed sync, no sync for over 2 days, a bank never finished, each named with its fix; a healthy bank and one switched off on purpose are not flagged');
+  else bad('bankFeedProblems_: ' + JSON.stringify(p));
+  if (R(`bankFeedProblems_([{ id: 'CONN-901', institution: 'A', status: 'Active', lastSync: new Date(__now - 3600000), lastError: '' }], __now)`).length === 0 && R(`bankFeedProblems_([], __now)`).length === 0)
+    ok('bank feed warning: nothing to show when every bank synced recently, or when no bank is connected');
+  else bad('bankFeedProblems_ flags a healthy feed');
+
+  const todo = g.__ss.getSheetByName(SHEETS.TODO);
+  const bf = todo.getRange(2, 1).getFormula();
+  const rules = todo.getConditionalFormatRules();
+  const redRule = rules.some(r => { const rs = r.getRanges ? r.getRanges() : (r.ranges || []); return rs.some(x => x.getRow() === 2) && r.bg === '#C62828' && r.fg === '#FFFFFF' && r.formula === '=LEN($A$2)>0'; });
+  if (/BANK FEED PROBLEM/.test(bf) && /'Connections'!\$E\$5:\$E/.test(bf) && /NOW\(\)-2/.test(bf) && /"Layout changed"/.test(bf) && /Disconnected/.test(bf) && redRule)
+    ok('To-Do & Reminders row 2: the bank feed banner reads the Connections tab and turns red when it has something to say');
+  else bad('bank banner: ' + JSON.stringify([bf.slice(0, 200), rules.length, redRule]));
+
+  // the pop-up when the Sheet opens: write a Needs Attention row to the mock's Connections tab
+  const def = R(`tdef_('CONN')`), csh = g.__ss.getSheetByName(SHEETS.CONN);
+  const row = def.columns.map(c => ({ id: 'CONN-950', institution: 'Sample Bank Z', status: 'Needs Attention', lastSync: new Date(), lastError: 'ITEM_LOGIN_REQUIRED' }[c.key] || ''));
+  const r0 = def.firstRow + 40;
+  csh.getRange(r0, 1, 1, row.length).setValues([row]);
+  const before = g.__alerts.length;
+  R(`onOpen()`);
+  const shown = g.__alerts.slice(before);
+  if (shown.length === 1 && /Bank feed problem/.test(shown[0][0]) && /Sample Bank Z is NOT CONNECTED/.test(shown[0][1]) && todo.rowHeights[2] > 30)
+    ok('opening the Sheet with a bank that needs a new sign-in shows a pop-up naming the bank and the fix, and the banner row grows to fit');
+  else bad('onOpen warning: ' + JSON.stringify([shown, todo.rowHeights[2]]));
+  csh.getRange(r0, 1, 1, row.length).setValues([row.map(() => '')]);
 })();
 
 vm.runInContext('clearSampleData()', ctx);

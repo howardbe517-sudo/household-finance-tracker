@@ -1,0 +1,67 @@
+{
+  "title": "Bank Feed Warning",
+  "key": "household-finance-tracker-2026-12-16-bank-warning",
+  "subtitle": "The Sheet now tells you, loudly, when a bank stops feeding the tracker, and what to do about it.",
+  "intro": [
+    "**A pop-up when the Sheet opens:** if any bank is not updating, a message titled **⚠ Bank feed problem** appears each time you open the Sheet, naming the bank and the exact menu item that fixes it. It keeps appearing until the problem is fixed.",
+    "**A red banner on the first tab:** the top of **To-Do & Reminders** shows the same list in bold white on red. When everything is fine it is a thin empty strip.",
+    "**What it catches:** the sync paused because an upgrade is waiting (your situation right now), a bank that wants you to sign in again, a bank that never finished connecting, a sync that failed, and no sync at all for more than 2 days.",
+    "**What does not change:** your data and every tab. No columns are added, so this release does not pause the sync. The upgrade below also brings in the earlier releases that were waiting (Crafts, Sunday weeks, debts that follow payments, rules by amount)."
+  ],
+  "sections": [
+    {
+      "heading": "Before you start",
+      "steps": [
+        {
+          "text": "Open the Household Finance Tracker. Go to **File → Version history → Name current version** and type `Before bank warning`.",
+          "done": "The named version shows in the version history list."
+        },
+        {
+          "text": "Reload the Sheet. A pop-up titled **⚠ Bank feed problem** should appear, saying the bank sync is paused and to run Upgrade workbook. Click **OK**.",
+          "done": "You saw the pop-up. If none appeared, tell Claude (Google may be blocking pop-ups on open; a small message in the bottom-right corner is the fallback)."
+        },
+        {
+          "text": "On the **App Setup** tab, check that **Build Script Version** reads `1.54.0` (or later). If not, wait a minute and reload again."
+        }
+      ]
+    },
+    {
+      "heading": "Run the upgrade and restart the sync",
+      "steps": [
+        {
+          "text": "Open **Finance Tracker → Upgrade workbook (keeps data)** and wait for it to finish (a minute or two).",
+          "done": "A message says the upgrade finished, with schema 3.33."
+        },
+        {
+          "text": "Open the **To-Do & Reminders** tab. Just under the title there is now a red banner that starts **⚠ BANK FEED PROBLEM** and says the sync is paused.",
+          "done": "The red banner is there. This is what you will see whenever a bank stops updating."
+        },
+        {
+          "text": "Open **Finance Tracker → Bank feed → Sync now** and wait for the summary message.",
+          "done": "Each bank shows new or updated rows, not an error."
+        },
+        {
+          "text": "Look at the top of **To-Do & Reminders** again.",
+          "done": "The red banner is gone (a thin empty strip). If a bank is still listed, follow the fix it names, or tell Claude what it says."
+        },
+        {
+          "text": "Tell Claude the upgrade is done, so Claude can finish the waiting items (the nanny Venmo rule and the two debt dates).",
+          "done": "Claude confirms."
+        }
+      ]
+    },
+    {
+      "heading": "Later, if the warning appears",
+      "steps": [
+        {
+          "text": "If it says a bank is **NOT CONNECTED**, use **Finance Tracker → Bank feed → Repair a connection…**, enter the connection ID it names (for example `CONN-002`), and sign in to the bank again. Never disconnect and reconnect a bank: repairs keep your Plaid slot.",
+          "done": "After the repair and a Sync now, the bank drops off the warning."
+        },
+        {
+          "text": "If it says **no sync since** a date, use **Finance Tracker → Bank feed → Turn nightly sync on**, then **Bank feed → Sync now**.",
+          "done": "The warning clears after the sync."
+        }
+      ]
+    }
+  ]
+}

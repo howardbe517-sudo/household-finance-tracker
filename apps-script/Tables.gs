@@ -431,8 +431,34 @@ function buildTodoTop_(sh, def) {
   strip.setWrap(true).setVerticalAlignment('top').setHorizontalAlignment('left').setFontSize(10).setFontStyle('normal').setBackground(COLORS.WARN_FILL).setFontColor(COLORS.WARN_FONT)
     .setBorder(true, true, true, true, false, false, COLORS.BORDER, SpreadsheetApp.BorderStyle.SOLID);
   sh.setRowHeight(TODO_SIDE.STRIP_ROW, TODO_SIDE.STRIP_HEIGHT);
+  buildBankBanner_(sh, n);
   sh.setFrozenRows(def.frozenRows !== undefined ? def.frozenRows : def.headerRow); // none: the tab now runs down to the Savings Journal
   emptyOldTodoRows_(sh, def);
+}
+
+/* The bank feed warning (the owner, 2026-12-16: "very obvious if an account is no longer connected"): row 2 of the first tab, just
+   under the title. One formula over the Connections tab (bankBannerFormula_, Plaid.gs), so it appears even when the nightly sync has
+   stopped running; empty and white when every bank is fine, bold white on red when one is not. Holds no entered data: redrawn by
+   build and upgrade. The row's height follows the number of problems (fitBankBanner_, run when the Sheet opens and after each sync). */
+const BANK_BANNER = { ROW: 2, FILL: '#C62828', FONT: '#FFFFFF', MARK: 'BANK FEED PROBLEM' };
+function buildBankBanner_(sh, n) {
+  const cell = sh.getRange(BANK_BANNER.ROW, 1, 1, n);
+  cell.breakApart();
+  cell.merge();
+  cell.setFormula(bankBannerFormula_());
+  cell.setWrap(true).setVerticalAlignment('middle').setHorizontalAlignment('left').setFontSize(12).setFontWeight('bold').setFontStyle('normal');
+  const rule = cfRule_(cell, '=LEN($A$' + BANK_BANNER.ROW + ')>0', BANK_BANNER.FILL, BANK_BANNER.FONT, { bold: true });
+  sh.setConditionalFormatRules(rulesOutsideRows_(sh, BANK_BANNER.ROW, BANK_BANNER.ROW).concat([rule]));
+  sh.setRowHeight(BANK_BANNER.ROW, 12);
+}
+
+/** Sizes the banner row to the problems listed (a thin spacer when there are none). Only once the banner is on the tab. */
+function fitBankBanner_(count) {
+  const sh = ss_().getSheetByName(SHEETS.TODO);
+  if (!sh) return;
+  const f = String(sh.getRange(BANK_BANNER.ROW, 1).getFormula() || '');
+  if (f.indexOf(BANK_BANNER.MARK) < 0) return;
+  sh.setRowHeight(BANK_BANNER.ROW, count > 0 ? 30 + 36 * count : 12);
 }
 
 /**
