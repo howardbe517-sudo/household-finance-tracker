@@ -1,5 +1,42 @@
 # CHANGELOG
 
+## 2026-12-16 — An obvious warning when a bank stops feeding the tracker
+- Why (the owner): the bank sync had been paused for over a week and
+  nothing on the Sheet said so. He asked for an error bar that is very
+  obvious when an account is no longer connected.
+- What changed:
+  - **Pop-up when the Sheet opens** (`Plaid.gs` `warnBankFeedOnOpen_`,
+    called at the end of `onOpen` in `Main.gs`, after the menu is built):
+    lists each problem with its fix. Shows every time the Sheet is opened
+    until the problem is fixed. Works as soon as the code is deployed.
+  - **Red banner** in row 2 of **To-Do & Reminders** (the first tab), just
+    under the title (`Tables.gs` `buildBankBanner_`). One formula over the
+    Connections tab, so it appears even when the nightly sync has stopped
+    running. Empty and thin when all is well; bold white on red when not.
+    The row grows to fit (`fitBankBanner_`, run on open and after each sync).
+    Drawn by the next **Upgrade workbook**.
+  - **Bank feed → Status** lists the same problems first.
+  - What counts as a problem (`bankFeedProblems_`, pure, tested): the sync
+    paused because an upgrade is waiting (one line for all banks); a bank
+    marked Needs Attention (it wants a new sign-in: Repair a connection);
+    a bank that never finished connecting (Pending); any other failed sync;
+    no sync for more than 2 days (nightly sync off or not running). A row
+    marked Disconnected was switched off on purpose and is not flagged.
+- `BUILD_VERSION` 1.54.0. Schema unchanged (3.33): no columns added, so the
+  sync does not pause for this release.
+- Files changed in `apps-script/`: `Config.gs`, `Main.gs`, `Plaid.gs`,
+  `Tables.gs`.
+- To do in the Sheet: reload (the pop-up shows right away while the sync is
+  paused), run **Upgrade workbook (keeps data)** (also covers 1.50.2 to
+  1.53.0), then **Bank feed → Sync now**. Handoff:
+  `handoffs/2026-12-16-bank-warning.json`.
+- Data review: not needed (no calculation, total or displayed number
+  changes; the banner shows status text only).
+- Tested: Node mock (problem rules with fictional banks, the banner formula
+  and its red format, the pop-up on open), safety check. Not yet tested in
+  Google: the pop-up from the simple onOpen trigger (falls back to a toast
+  if Google does not allow it) and the banner formula's result.
+
 ## 2026-12-07 — Import rules can match by amount
 - Why (the owner): a Venmo payment of the usual childcare amount is always
   the nanny, but Venmo payments of other amounts are not, so a rule on the

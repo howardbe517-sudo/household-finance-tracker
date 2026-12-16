@@ -92,9 +92,11 @@ function plaidStatus() {
     'PLAID_SECRET: ' + has(PLAID_PROPS.SECRET),
     'PLAID_ENV: ' + (p.getProperty(PLAID_PROPS.ENV) || 'production (default)'),
     'History start date: ' + (p.getProperty(PLAID_PROPS.START_DATE) || 'not set (defaults to 90 days)'),
-    'Nightly sync trigger: ' + (trig ? 'on' : 'off'),
+    'Nightly sync trigger: ' + (trig ? 'on' : 'off' + (conns.length ? ' (TURN IT ON: Bank feed → Turn nightly sync on)' : '')),
     'Connections: ' + conns.length + ' of ' + PLAID_TRIAL_LIMIT + ' Trial slots (the Plaid dashboard also counts connections that never reached the Sheet)' + (conns.length ? '\n' + conns.map(c => '  ' + c.id + ' ' + c.institution + ' — ' + c.status + (c.lastSync instanceof Date ? ' (last sync ' + Utilities.formatDate(c.lastSync, Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm') + ')' : '')).join('\n') : ''),
   ];
+  const problems = bankFeedProblems_(conns, new Date());
+  if (problems.length) lines.unshift('⚠ PROBLEMS TO FIX:\n' + problems.map(x => '• ' + x.text).join('\n') + '\n');
   alert_('Bank feed status', lines.join('\n'));
   return lines;
 }
@@ -533,6 +535,98 @@ function summarizeSync_(s) {
   return s.added + ' new, ' + s.updated + ' updated, ' + s.removed + ' removed, ' + s.autoImported + ' auto-imported, ' + s.balances + ' balance(s)' + (s.liabilities ? ', ' + s.liabilities + ' debt row(s) updated from the lender' : '') + (s.skippedBeforeStart ? ', ' + s.skippedBeforeStart + ' before start date' : '');
 }
 
+/* ---------- bank feed warning: a connection that stopped feeding the Sheet ---------- */
+
+// a connection whose last sync attempt is older than this many days has stopped syncing (the sync runs every night)
+const BANK_STALE_DAYS = 2;
+const BANK_PAUSE_MARK = 'Layout changed';
+
+/**
+ * What is wrong with the bank feed, in plain words, from the Connections rows. Pure: no Google
+ * services, so it is tested here and shared by the warning shown when the Sheet opens and by
+ * Bank feed → Status. The red banner on the To-Do & Reminders tab is the same rules as a formula
+ * (bankBannerFormula_). Returns [{ key, kind, text }], kind one of paused, login, pending, error, stale.
+ *  - paused: the sync stopped itself because a tab's columns do not match (an upgrade is waiting);
+ *    one line for the whole feed.
+ *  - login: Needs Attention, the bank wants a new sign-in (Repair a connection).
+ *  - pending: connected at Plaid but the accounts were never matched (Finish connecting).
+ *  - error: the last sync failed for another reason.
+ *  - stale: no sync attempt for more than BANK_STALE_DAYS days (nightly sync off or not running).
+ * A row marked Disconnected was switched off on purpose and is not flagged.
+ */
+function bankFeedProblems_(conns, now) {
+  now = now || new Date();
+  const out = [];
+  const rows = (conns || []).filter(c => c && c.id);
+  const fmt = (d) => (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear();
+  if (rows.some(c => String(c.lastError || '').indexOf(BANK_PAUSE_MARK) === 0 && c.status !== 'Disconnected')) {
+    out.push({ key: 'paused', kind: 'paused', text: 'Bank sync is PAUSED for every bank: the workbook is waiting for its upgrade. Fix: Finance Tracker → Upgrade workbook (keeps data), then Finance Tracker → Bank feed → Sync now.' });
+  }
+  rows.forEach(c => {
+    const name = c.institution || c.id;
+    const err = String(c.lastError || '');
+    if (c.status === 'Disconnected') return;
+    if (c.status === 'Needs Attention') {
+      out.push({ key: 'login:' + c.id, kind: 'login', text: name + ' is NOT CONNECTED: the bank wants you to sign in again. Fix: Finance Tracker → Bank feed → Repair a connection… and enter ' + c.id + '.' });
+      return;
+    }
+    if (c.status === 'Pending') {
+      out.push({ key: 'pending:' + c.id, kind: 'pending', text: name + ' (' + c.id + ') never finished connecting. Fix: Finance Tracker → Bank feed → Finish connecting.' });
+      return;
+    }
+    if (err.indexOf(BANK_PAUSE_MARK) === 0) return; // covered by the one paused line
+    if (err) {
+      out.push({ key: 'error:' + c.id, kind: 'error', text: name + ': the last sync failed (' + err.slice(0, 140) + '). It tries again every night; if this stays, use Finance Tracker → Bank feed → Repair a connection… and enter ' + c.id + '.' });
+      return;
+    }
+    const last = c.lastSync && typeof c.lastSync.getTime === 'function' && !isNaN(c.lastSync.getTime()) ? c.lastSync : null;
+    if (!last || now - last > BANK_STALE_DAYS * 86400000) {
+      out.push({ key: 'stale:' + c.id, kind: 'stale', text: name + ': ' + (last ? 'no sync since ' + fmt(last) : 'never synced') + '. Fix: Finance Tracker → Bank feed → Turn nightly sync on, then Bank feed → Sync now.' });
+    }
+  });
+  return out;
+}
+
+/**
+ * The red banner at the top of the To-Do & Reminders tab, as one formula over the Connections tab:
+ * the same rules as bankFeedProblems_, so it shows even when the sync itself has stopped running.
+ * Empty when every connection is fine.
+ */
+function bankBannerFormula_() {
+  const staleDays = BANK_STALE_DAYS;
+  return resolveFormula_('=IFERROR(LET(id,[CONN.id],nm,IF([CONN.institution]="",[CONN.id],[CONN.institution]),st,[CONN.status],er,[CONN.lastError],ls,[CONN.lastSync],'
+    + 'paused,SUMPRODUCT((id<>"")*(st<>"Disconnected")*(LEFT(er,' + BANK_PAUSE_MARK.length + ')="' + BANK_PAUSE_MARK + '"))>0,'
+    + 'each,TEXTJOIN(CHAR(10),TRUE,ARRAYFORMULA(IF((id="")+(st="Disconnected"),"",'
+    + 'IF(st="Needs Attention","• "&nm&" is NOT CONNECTED: the bank wants you to sign in again. Fix: Finance Tracker → Bank feed → Repair a connection… and enter "&id&".",'
+    + 'IF(st="Pending","• "&nm&" ("&id&") never finished connecting. Fix: Finance Tracker → Bank feed → Finish connecting.",'
+    + 'IF(LEFT(er,' + BANK_PAUSE_MARK.length + ')="' + BANK_PAUSE_MARK + '","",'
+    + 'IF(er<>"","• "&nm&": the last sync failed ("&LEFT(er,140)&"). It tries again every night; if this stays, use Finance Tracker → Bank feed → Repair a connection… and enter "&id&".",'
+    + 'IF(N(ls)<NOW()-' + staleDays + ',"• "&nm&": "&IF(N(ls)=0,"never synced","no sync since "&TEXT(ls,"m/d/yyyy"))&". Fix: Finance Tracker → Bank feed → Turn nightly sync on, then Bank feed → Sync now.","")))))))),'
+    + 'lines,TEXTJOIN(CHAR(10),TRUE,IF(paused,"• Bank sync is PAUSED for every bank: the workbook is waiting for its upgrade. Fix: Finance Tracker → Upgrade workbook (keeps data), then Finance Tracker → Bank feed → Sync now.",""),each),'
+    + 'IF(lines="","","⚠  BANK FEED PROBLEM: your accounts are not updating"&CHAR(10)&lines)),"")', null, null);
+}
+
+/**
+ * Called by onOpen: a pop-up when the bank feed has a problem, so it cannot be missed. Never throws
+ * (onOpen must always build the menu). Reads only the Connections tab.
+ */
+function warnBankFeedOnOpen_() {
+  try {
+    const ss = ss_();
+    if (!ss || !ss.getSheetByName(SHEETS.CONN)) return;
+    const problems = bankFeedProblems_(readTable_(tdef_('CONN')), new Date());
+    try { fitBankBanner_(problems.length); } catch (e) { Logger.log('fitBankBanner_: ' + (e && e.message || e)); }
+    if (!problems.length) return;
+    const msg = 'Your bank accounts are not updating in the tracker.\n\n' + problems.map(p => '• ' + p.text).join('\n\n')
+      + '\n\nThis message shows each time the Sheet opens until the problem is fixed. The same warning is in red at the top of the To-Do & Reminders tab.';
+    const ui = ui_();
+    try { if (ui) { ui.alert('⚠ Bank feed problem', msg, ui.ButtonSet.OK); return; } } catch (e) { /* fall back to a toast */ }
+    ss.toast(problems.map(p => p.text).join(' · ').slice(0, 400), '⚠ Bank feed problem', -1);
+  } catch (e) {
+    Logger.log('warnBankFeedOnOpen_: ' + (e && e.message || e));
+  }
+}
+
 /* ---------- lender data (Plaid Liabilities) → Debts ---------- */
 
 function setConnectionField_(connId, key, value) {
@@ -660,6 +754,8 @@ function syncAllConnections(opts) {
   // the hover lists on the Spending tiles (fixed and flexible, needs and wants, recurring bills) follow what just came in
   try { refreshSpendingNotes_(); } catch (e) { Logger.log('refreshSpendingNotes_: ' + (e && e.message || e)); }
   try { sendReminders_(); } catch (e) { Logger.log('sendReminders_: ' + (e && e.message || e)); }
+  // the red bank-feed banner on the first tab: its row grows to fit the problems just found, or shrinks back when they are fixed
+  try { fitBankBanner_(bankFeedProblems_(readTable_(tdef_('CONN')), new Date()).length); } catch (e) { Logger.log('fitBankBanner_: ' + (e && e.message || e)); }
   const lines = results.map(r => r.institution + ': ' + summarizeSync_(r));
   if (results.rules && (results.rules.updated || results.rules.imported)) lines.push('Rules: ' + results.rules.updated + ' waiting row(s) updated, ' + results.rules.imported + ' imported');
   if (results.reviewed && results.reviewed.reviewed) lines.push('Reviewed rows: ' + results.reviewed.imported + ' imported' + (results.reviewed.problems.length ? ', ' + results.reviewed.problems.length + ' still missing something' : ''));

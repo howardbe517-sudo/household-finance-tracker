@@ -1,5 +1,11 @@
 # STATUS
 
+2026-12-16 (build 1.54.0): a pop-up when the Sheet opens and a red banner
+at the top of To-Do & Reminders when a bank stops feeding the tracker
+(paused for an upgrade, needs a new sign-in, failed, or no sync for 2 days).
+No schema change. Still waiting for the owner's upgrade run (covers 1.50.2
+to 1.54.0), which also draws the banner, then Sync now.
+
 2026-12-07 (build 1.53.0, schema 3.33): Import Rules can be limited to an
 amount range (Amount From / Amount To). After the owner's upgrade run
 (covers 1.50.2 to 1.53.0), Claude adds the childcare Venmo rule and fills

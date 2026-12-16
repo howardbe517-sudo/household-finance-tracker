@@ -148,6 +148,8 @@ function onOpen() {
     .addSeparator()
     .addItem('Rebuild workbook (destructive)…', 'rebuildWorkbookPrompt')
     .addToUi();
+  // after the menu, so the menu is there even while the warning is open
+  warnBankFeedOnOpen_();
 }
 
 function rebuildWorkbookPrompt() {
